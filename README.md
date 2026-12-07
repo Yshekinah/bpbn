@@ -73,7 +73,8 @@ python manage.py loaddata dump.json
 # 5. Create an admin account
 python manage.py createsuperuser
 
-# 6. Run the development server
+# 6. Run the development server (DEBUG must be switched on locally, see "Configuration")
+$env:DJANGO_DEBUG = "1"        # PowerShell; bash: export DJANGO_DEBUG=1
 python manage.py runserver
 ```
 
@@ -105,15 +106,34 @@ runs from any checkout. `compile.bat`, `dump.cmd` and `importGenealogy.py` still
 The genealogy CSV is `;`-separated with the columns
 `ID; Name; Sire; Generation at embrace; Current generation; Clan`.
 
+## Configuration
+
+Secrets and the debug mode come from environment variables, never from `settings.py`:
+
+| Variable | Meaning |
+|----------|---------|
+| `DJANGO_SECRET_KEY` | Required in production. Generate one with `python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"` |
+| `DJANGO_DEBUG` | `1` switches debug mode on (local development only). Unset = off. |
+
+Without `DJANGO_SECRET_KEY` and without `DJANGO_DEBUG=1`, the app refuses to start.
+Locally, `DJANGO_DEBUG=1` is enough (a fixed development key is used); `manage.py test` needs neither.
+With debug off, session and CSRF cookies are HTTPS-only and HSTS is sent.
+
 ## Deployment
 
 The live instance runs on PythonAnywhere (`maunzinator.pythonanywhere.com`, see `ALLOWED_HOSTS`).
-Before deploying anywhere public:
 
-- set `DEBUG = False`
-- move `SECRET_KEY` (and any database credentials) out of `settings.py`, e.g. into environment variables
-- configure `STATIC_ROOT` and run `python manage.py collectstatic`
-- add your host to `ALLOWED_HOSTS`
+1. **New secret key:** the old `SECRET_KEY` was committed to git and is public. Generate a new one
+   (command above) and set it in the WSGI file on the *Web* tab, above the Django import:
+   `os.environ['DJANGO_SECRET_KEY'] = '...'`. Also add `export DJANGO_SECRET_KEY='...'` to the
+   virtualenv's `bin/postactivate`, so `manage.py` works in the console. Changing the key logs all
+   users out once.
+2. **Static files and uploads:** with debug off, Django no longer serves them. Run
+   `python manage.py collectstatic`, then add two mappings under *Static files* on the *Web* tab:
+   `/static/` → `<project>/staticfiles` and `/upload/` → `<project>/domainmanager/upload`.
+3. **HTTPS:** switch on *Force HTTPS* on the *Web* tab.
+4. **Old PostgreSQL password:** a password for a PostgreSQL server (`52.59.228.47`) was also in git.
+   If that server still exists, change the password there.
 
 ### Upgrading the PythonAnywhere instance from the Django 1.10 version
 
@@ -123,11 +143,12 @@ Before deploying anywhere public:
 2. Pull the new code, then restore the backed-up files.
 3. Create a new virtualenv with Python 3.12 or 3.13 and run `pip install -r requirements.txt`.
 4. On the *Web* tab, set the Python version to the same version and point *Virtualenv* to the new one.
-5. Run `python manage.py migrate` and `python manage.py collectstatic` (if `STATIC_ROOT` is set),
-   then reload the web app.
+5. Do steps 1–3 of *Deployment* above (secret key, static files, HTTPS).
+6. Run `python manage.py migrate`, then reload the web app.
 
 ## Settings worth knowing
 
 - Language `en-gb`, time zone `Europe/Vienna`, date input format `dd.mm.yyyy`
 - `LOGIN_URL = /admin/login/` – the admin login page is the login for the whole app
-- Uploads go to `domainmanager/upload/` and are served under `/upload/` while `DEBUG` is on
+- Uploads go to `domainmanager/upload/` and are served under `/upload/` by Django while `DEBUG` is on,
+  in production by the PythonAnywhere static file mapping

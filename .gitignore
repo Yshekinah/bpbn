@@ -19,3 +19,6 @@ domainmanager/upload/*/action/
 domainmanager/upload/*/character/
 *.xlsx
 ~$*
+
+# collectstatic output
+staticfiles/

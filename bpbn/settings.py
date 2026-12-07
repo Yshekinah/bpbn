@@ -11,18 +11,23 @@ https://docs.djangoproject.com/en/1.9/ref/settings/
 """
 
 import os
+import sys
+
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/1.9/howto/deployment/checklist/
+# Secrets and DEBUG come from the environment (see README, "Configuration").
+# DEBUG is off unless DJANGO_DEBUG=1 is set, so a forgotten variable fails safe.
+DEBUG = os.environ.get('DJANGO_DEBUG') == '1'
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'e^zzrs@r%xtk@mg4^$+g88a53btkn)1hj@wp63s%s6zzi^f8!r'
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
+if not SECRET_KEY:
+    if DEBUG or sys.argv[1:2] == ['test']:
+        SECRET_KEY = 'django-insecure-local-development-only'
+    else:
+        raise ImproperlyConfigured('Set the DJANGO_SECRET_KEY environment variable (or DJANGO_DEBUG=1 for local development).')
 
 # Settings by David
 DATE_INPUT_FORMATS = ('%d.%m.%Y')
@@ -90,24 +95,14 @@ DATABASES = {
         'ENGINE': 'django.db.backends.sqlite3',
         #        'ENGINE': 'django.db.backends.mysql',
         'NAME': os.path.join(BASE_DIR, 'db.sqlite3')
-        #        'NAME':'bpbn',
-        #        'HOST':'localhost',
-        #        'PORT':'3306',
-        #        'USER':'developer',
-        #        'PASSWORD':'developer'
     }
 }
 
-#DATABASES = {
-#    'default': {
-#        'ENGINE': 'django.db.backends.postgresql_psycopg2',
-#        'NAME': 'domainmanager',
-#        'USER': 'domainmanager_user',
-#        'PASSWORD': '\\{!g\\78]45cNbnG',
-#        'HOST': '52.59.228.47',
-#        'PORT': '5432',
-#   }
-#}
+# HTTPS-only cookies and HSTS outside of local development.
+# HTTP -> HTTPS redirects are done by PythonAnywhere ("Force HTTPS" on the Web tab).
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_HSTS_SECONDS = 0 if DEBUG else 3600
 
 # Password validation
 # https://docs.djangoproject.com/en/1.9/ref/settings/#auth-password-validators
@@ -145,6 +140,9 @@ DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 # https://docs.djangoproject.com/en/1.9/howto/static-files/
 
 STATIC_URL = '/static/'
+
+# collectstatic target for production (served by PythonAnywhere's static file mapping)
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 # MEDIA_URL = '/upload/'
 MEDIA_URL = '/upload/'
