@@ -230,3 +230,18 @@ class FrontendLibrariesTest(FixtureTestCase):
         self.assertNotRegex(html, r'<(script|link)[^>]+(src|href)="https?://')  # no third-party code or CSS
         with open(finders.find('js/bootstrap.min.js'), encoding='utf-8') as f:
             self.assertIn('Bootstrap v3.4.1', f.read(200))
+
+
+class ShoppingTest(FixtureTestCase):
+
+    def test_purchase_without_property_is_not_saved(self):
+        # an empty property list (nothing left of that type) used to save a purchase that crashed on approval
+        self.login(1)
+        before = CharacterShopping.objects.count()
+        self.client.post('/domainmanager/charactershopping/1/buy', {'propertytype': 1})
+        self.assertEqual(CharacterShopping.objects.count(), before)
+
+    def test_purchase_with_property_is_saved(self):
+        self.login(1)
+        self.client.post('/domainmanager/charactershopping/1/buy', {'property': 48})
+        self.assertTrue(CharacterShopping.objects.filter(character_id=1, property_id=48).exists())

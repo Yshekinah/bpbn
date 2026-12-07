@@ -292,13 +292,13 @@ def charactershopping(request, character_id):
         form = CharacterShoppingForm(request.POST)
 
         # As this form was not automatically created by a model
-        # we also have to fill out the values manually
-        if form.is_valid():
+        # we also have to fill out the values manually.
+        # Without a property (e.g. the type has nothing left to buy) nothing is saved:
+        # the GM could not accept such a purchase.
+        if form.is_valid() and form.cleaned_data['property']:
             purchasedProperty = CharacterShopping()
-            if form.cleaned_data['property']:
-                purchasedProperty.property = form.cleaned_data['property']
-                purchasedProperty.mentor = form.cleaned_data['mentor']
-
+            purchasedProperty.property = form.cleaned_data['property']
+            purchasedProperty.mentor = form.cleaned_data['mentor']
             purchasedProperty.character = character
             purchasedProperty.hash_gm = characterTools.random_string(20)
             purchasedProperty.save()
