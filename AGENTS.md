@@ -1,0 +1,188 @@
+# AGENTS.md
+
+Guidance for AI coding agents (and humans) working on this repository.
+Read this before making changes. Keep it up to date as the refactoring progresses.
+
+## Project overview
+
+**bpbn / Domainmanager** is a Django web app for running several *domains* (cities/game groups)
+of a **World of Darkness: Vampire** LARP chronicle. Its core is a **character generator**
+(clan-based creation with XP rules), extended by add-ons:
+
+- XP tracking (earned / spent) and level-ups via a GM-approved shopping basket
+- Boons between characters (two-sided acceptance + GM approval)
+- Downtime actions with image uploads
+- Secrets, visions and SchreckNet messages per character/domain
+- Genealogy (sire tree) with a CSV import command
+- News, players list, GM admin views
+
+The code was written around 2016–2018 and has not been maintained since. It is now being refactored.
+
+## Refactoring goals (in priority order)
+
+1. **Update dependencies**: Python 3.4/3.5 + Django 1.10 → current Python + newest Django (done: Python 3.12+, Django 6.1).
+2. **Fix security problems**: see *Known security issues* below.
+3. **Add new features**: only after 1 and 2 are done and covered by tests.
+
+Work in small, reviewable steps. Each step should leave the app runnable and the tests passing.
+
+## Current state
+
+| Item | Value |
+|------|-------|
+| Python | 3.12+ (required by Django 6.1); originally 3.4 / 3.5 |
+| Django | 6.1 (upgraded from 1.10.3; routes still use `re_path()` regexes) |
+| Other deps | django-model-utils 5 (`Choices`), django-tinymce 5 (bundled TinyMCE 7), django-lineage 0.2, Pillow, coverage (see `requirements.txt`) |
+| DB | SQLite `db.sqlite3` (no longer tracked, but still in git history) |
+| Frontend | Server-rendered Django templates, Bootstrap 3, jQuery 3.1, Parsley, TinyMCE, JIT/GoJS; JS libs are vendored in `domainmanager/static/` |
+| Hosting | PythonAnywhere (`maunzinator.pythonanywhere.com`) |
+| Tests | Almost none: `domainmanager/tests/test_models.py` (one fixture-based test) |
+
+## Repository layout
+
+```
+bpbn/                         Django project: settings.py, urls.py, wsgi.py
+domainmanager/                The only app
+  models.py        (~680 loc) All models: Person, Domain, Character, Clan, Property, CharacterProperty,
+                              CharacterCreation, CharacterShopping, Boon, Xpearned/Xpspent, Action,
+                              Downtime, Secret, Vision, SchreckNet, News, Genealogy, ...
+  views.py         (~640 loc) Function-based views, player area + GM "ADMINAREA" section
+  urls.py                     Regex routes, namespace "domainmanager", mounted at /domainmanager/
+  admin.py        (~1080 loc) Django admin config (GMs maintain master data here)
+  forms.py                    ModelForms
+  logic/characterTools.py     Character creation, XP calculation, property helpers
+  logic/adminTools.py         Domain lookup, ownership check
+  templatetags/customTags.py  Inclusion tags (loaded as "customTags/<name>.html")
+  templates/domainmanager/    Pages, forms/, customTags/
+  static/                     CSS/JS/fonts/images (vendored libraries)
+  fixtures/dump.json          Data dump used by tests
+  management/commands/importGenealogy.py
+  migrations/                 Existing migrations, do not rewrite history casually (see below)
+  upload/                     MEDIA_ROOT; master-data logos are tracked, player uploads (action/, character/) are not
+compile.bat, dump.cmd         Windows helpers with hard-coded D:\ paths
+```
+
+## Domain concepts
+
+- **Person**: 1:1 with Django `User`; belongs to a **Domain**. Each user needs a Person to use the app.
+- **Domain**: a game location, with a `gm` and a `substitute` (both Persons) and feature toggles
+  (`schrecknetmessages`, `visions`).
+- **Character**: owned by a player (`player` → User) in a Domain; has a **Clan**.
+- **Property / PropertyType / ClanProperty / CharacterProperty**: attributes, abilities, disciplines,
+  rituals, etc. with values; clans define which properties are in-clan or initial.
+- **CharacterCreation**: tracks the in-progress creation state ("advanced level up", quick edit,
+  finish flag).
+- **CharacterShopping**: purchase requests (XP spend) awaiting GM approval.
+- **Boon**: favour owed between a *master* and a *slave* character; approved by both sides via
+  hashed links, then by the GM.
+- Status fields use `model_utils.Choices` with integer values (e.g. `STATUS.waiting`). Keep the
+  stored integers stable when replacing this.
+
+## Running locally
+
+```bash
+python -m venv venv && venv\Scripts\activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py loaddata dump.json      # optional sample data
+python manage.py createsuperuser
+python manage.py runserver               # http://127.0.0.1:8000/domainmanager/
+python manage.py test domainmanager
+```
+
+**Gotcha:** inclusion tags load templates as `customTags/<name>.html`, which resolves only through
+the `BASE_DIR`-relative `TEMPLATES['DIRS']` in `bpbn/settings.py`. `compile.bat`, `dump.cmd` and
+`importGenealogy.py` still contain hard-coded `D:\` paths.
+
+**Migrations on a fresh database:** `0025_auto_20160525_2157` was changed (with approval) so that all
+migrations run on an empty SQLite database with current Django. Existing databases are unaffected.
+
+## Known security issues
+
+Fix these as part of goal 2. Add a regression test for each fix.
+
+**Configuration / repository**
+- `SECRET_KEY` hard-coded in `settings.py`; a commented-out PostgreSQL password and host are committed.
+  Both are in git history and must be considered leaked: rotate them, load secrets from the environment.
+- `DEBUG = True` hard-coded; no production settings split; no `STATIC_ROOT`.
+- `db.sqlite3`, `__pycache__/*.pyc`, `.idea/` and user uploads in `domainmanager/upload/` are tracked
+  in git. The DB and uploads may contain personal data (names, dates of birth).
+- Deprecated `SessionAuthenticationMiddleware`; missing modern security settings
+  (`SECURE_*`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, HSTS).
+
+**Access control (IDOR)**
+- `characteraction_edit`: no ownership check, so any logged-in user can edit any action by ID.
+- `charactershopping_cancel`: calls `adminTools.hasCharacter()` but ignores the result, so any user
+  can cancel any character's pending purchase.
+- `lvlup` / `advancedlvlup`: use `.get()` (500 on bad ID instead of 404); verify ownership checks.
+- `hasCharacter` decorator renders the home page instead of returning 403/404.
+- GM views only check `is_staff`, not that the user is GM/substitute of the domain.
+
+**Request handling**
+- Many state-changing actions are plain **GET** links (level up, set finish, boon/shop validation,
+  logout). They bypass CSRF protection. Convert them to POST.
+- Boon/shop validation relies on a hash in the URL; `characterboon_validation` saves the boon
+  even when no hash matches.
+- `answer` from the URL is written to status fields without validation.
+
+**Output**
+- `{% autoescape off %}` around user/GM-supplied HTML (TinyMCE fields) in charactersheet, basket,
+  visions, SchreckNet and news templates → stored XSS. Sanitize on save (e.g. `nh3`/`bleach`) and
+  render with `|safe` only for sanitized fields.
+- Vendored, outdated JS (jQuery 3.1.0, Bootstrap 3, TinyMCE 4) has known CVEs.
+
+## Conventions for the refactoring
+
+- **One concern per change.** Don't mix dependency upgrades, security fixes and features in one commit/PR.
+- **Tests first** for behaviour you touch: there are almost no tests, so add characterization tests
+  (especially for `logic/characterTools.py` XP rules and character creation) before refactoring them.
+- **Future Django upgrades:** run `migrate` on a copy of the live database and the tests, and fix
+  deprecation warnings (`python -Wd manage.py test`) before raising the pinned version.
+- **Migrations:** never edit applied migrations. If squashing or resetting is considered, ask first;
+  production data on PythonAnywhere must survive.
+- **Data compatibility:** keep integer choice values and table names stable unless a migration
+  explicitly converts the data.
+- Keep the app server-rendered unless a change in architecture is explicitly agreed.
+- Don't commit secrets, `db.sqlite3`, uploads or IDE files; extend `.gitignore` instead.
+- Don't add new hard-coded absolute paths; use `BASE_DIR` / settings / command arguments.
+- Code and comments in English (a few existing comments are German).
+- Ask before destructive operations (deleting data, rewriting git history, removing features).
+
+## Agent tooling and related projects
+
+Tools, rule sets and projects used by agents during this refactoring. Add one entry per project:
+what it is, where it lives, and how it is used here.
+
+| Project | Location | Purpose / how it is used in bpbn |
+|---------|----------|----------------------------------|
+| ponytail | https://github.com/DietrichGebert/ponytail (MIT) | Agent rule set / plugin: "write less code". Before writing new code, check whether existing code, the Python stdlib or **Django built-ins** already solve it. Never cut validation, error handling or security; add a small test for non-trivial logic. Useful commands: `/ponytail-review` (current diff), `/ponytail-audit` (whole repo), `/ponytail-debt` (collects `shortcut:` comments). |
+
+**Installing ponytail** (per developer machine, not committed to this repo):
+
+- Claude Code: `/plugin marketplace add DietrichGebert/ponytail`, then `/plugin install ponytail@ponytail`
+- Codex: `codex plugin marketplace add DietrichGebert/ponytail`, then `codex plugin add ponytail@ponytail`
+- Other agents: install `skills/ponytail/SKILL.md` as a skill. Ponytail also ships its own `AGENTS.md`;
+  do **not** overwrite this file with it. If needed, paste its rules into a section of this file instead.
+- Only install from `DietrichGebert/ponytail` on GitHub or `@dietrichgebert/ponytail` on npm.
+
+**How ponytail fits the refactoring rules above:** security fixes and tests from this file always
+take precedence over "less code". Prefer Django features (`path()`, `LoginRequiredMixin`/decorators,
+`get_object_or_404`, model `choices`/`TextChoices`/`IntegerChoices`, forms validation) over custom
+helpers and third-party packages. For example, `model_utils.Choices` can likely be replaced by
+Django's `IntegerChoices` with the same stored integers.
+
+## Roadmap / progress
+
+Track the refactoring here (check off as done).
+
+- [ ] Make template paths and helper scripts location-independent (templates done; scripts open)
+- [x] Untrack `db.sqlite3`, `.pyc`, `.idea/`, uploads; extend `.gitignore` (history not yet rewritten)
+- [ ] Move secrets/DEBUG to environment variables; rotate leaked secrets
+- [ ] Characterization tests for character creation, XP, boons, shopping
+- [x] Upgrade Python + Django (Python 3.12+, Django 6.1)
+- [x] Update remaining dependencies (model-utils, tinymce, Pillow; unused grappelli, pytz, psycopg2, virtualenv removed)
+- [ ] Fix IDOR/access-control issues
+- [ ] Convert state-changing GETs to POST
+- [ ] Sanitize rich text, remove `autoescape off`
+- [ ] Update vendored frontend libraries
+- [ ] New features: _TBD_
