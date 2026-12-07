@@ -1,8 +1,19 @@
-accounts.xlsx
-~$accounts.xlsx
-bpbn/__pycache__/*
-domainmanager/__pycache__/*
-domainmanager/migrations/__pycache__/*
+# Python
+__pycache__/
 *.pyc
+venv/
+.venv/
+
+# Local config / secrets
+.env
+
+# IDEs
+.idea/
 *.iml
-.idea/misc.xml
+.vscode/
+
+# Data: databases, uploads, spreadsheets (may contain personal data)
+*.sqlite3
+domainmanager/upload/
+*.xlsx
+~$*
