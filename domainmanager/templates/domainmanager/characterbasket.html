@@ -90,13 +90,11 @@
     </div>
 
     <script type="text/javascript">
-        {% autoescape off %}
 
             function displayCreateShopping() {
                 $('#myModal').modal('show').find('.modal-body').load('{% url 'domainmanager:charactershopping' character.pk %} ');
             }
 
-        {% endautoescape %}
     </script>
 
 {% endblock %}

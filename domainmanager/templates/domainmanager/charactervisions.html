@@ -32,16 +32,14 @@
                     </tr>
                     </thead>
                     <tbody>
-                    {% autoescape off %}
                         {% for vision in visions %}
                             <tr>
                                 <td> {{ vision.caption }} </td>
-                                <td> {{ vision.preface }} </td>
-                                <td> {{ vision.content }} </td>
+                                <td> {{ vision.preface|sanitize }} </td>
+                                <td> {{ vision.content|sanitize }} </td>
                                 <td> {{ vision.visionlevel }} </td>
                             </tr>
                         {% endfor %}
-                    {% endautoescape %}
                     </tbody>
                 </table>
             </div>

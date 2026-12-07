@@ -6,7 +6,7 @@ from django.test import Client, SimpleTestCase, TestCase
 
 from domainmanager.logic import characterTools
 from domainmanager.models import (Action, Boon, Character, CharacterCreation, CharacterProperty, CharacterShopping,
-                                  Downtime, Xpspent)
+                                  Downtime, News, SchreckNet, Vision, Xpspent)
 
 
 class RandomStringTest(SimpleTestCase):
@@ -183,3 +183,38 @@ class ShoppingValidationTest(FixtureTestCase):
         self.assertEqual(self.client.post(f'/domainmanager/adminshopping_validation/{item.pk}/{"h" * 20}/5').status_code, 404)
         item.refresh_from_db()
         self.assertEqual(item.approvedbygm, CharacterShopping.STATUS.waiting)
+
+
+EVIL = '<b>kept</b><script>alert("x")</script><img src="x" onerror="alert(1)">'
+
+
+class RichTextXssTest(FixtureTestCase):
+    """Rich text keeps its formatting but loses scripts and event handlers, on every page that shows it."""
+
+    def setUp(self):
+        self.login(1)  # character 1: domain Budapest, vision and SchreckNet level >= 0
+
+    def assertSafe(self, html):
+        self.assertIn('<b>kept</b>', html)
+        self.assertNotIn('<script>alert', html)
+        self.assertNotIn('onerror', html)
+
+    def test_news(self):
+        news = News.objects.create(caption='c', preface=EVIL, content=EVIL, author_id=1)
+        news.domains.add(1)
+        self.assertSafe(self.client.get('/domainmanager/').content.decode())
+
+    def test_visions_and_schrecknet(self):
+        Vision.objects.create(caption='c', preface=EVIL, content=EVIL, domain_id=1, author_id=1, visionlevel=0)
+        SchreckNet.objects.create(caption='c', preface=EVIL, content=EVIL, domain_id=1, author_id=1, schrecknetlevel=0)
+        self.assertSafe(self.client.get('/domainmanager/charactervisions/1').content.decode())
+        self.assertSafe(self.client.get('/domainmanager/characterschrecknet/1').content.decode())
+
+    def test_property_description_cannot_break_out_of_the_onclick_handler(self):
+        prop = CharacterProperty.objects.filter(character_id=1).first().property
+        prop.description = "');alert(1);('" + EVIL
+        prop.save()
+        CharacterCreation.objects.create(character_id=1)
+        html = self.client.get('/domainmanager/charactersheet/1').content.decode()
+        self.assertNotIn("');alert(1);('", html)  # HTML-decoded quotes would end the JS string
+        self.assertNotIn('onerror', html)

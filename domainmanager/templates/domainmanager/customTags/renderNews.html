@@ -1,4 +1,5 @@
 {% load static %}
+{% load customTags %}
 
 {% for article in news %}
     <div class="panel panel-default">
@@ -22,8 +23,8 @@
              {% if article.image %}style="background-image:url('{{ article.image.url }}');height:{{ article.image.height }}px"{% endif %}>
             <div class="row">
                 <div class="col-md-8">
-                    Preface: <br/> {% autoescape off %}{{ article.preface }} {% endautoescape %}<br/>
-                    Content: <br/> {% autoescape off %}{{ article.content }} {% endautoescape %}<br/>
+                    Preface: <br/> {{ article.preface|sanitize }}<br/>
+                    Content: <br/> {{ article.content|sanitize }}<br/>
                     {% if article.link %}Link: {{ article.link }}<br/>{% endif %}
                 </div>
             </div>

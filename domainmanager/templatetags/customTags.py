@@ -1,6 +1,8 @@
+import nh3
 from django import template
 from django.shortcuts import get_object_or_404
 from django.template.base import Node
+from django.utils.safestring import mark_safe
 
 from domainmanager.logic import adminTools, characterTools
 from domainmanager.models import Character, CharacterProperty, Event, News, Person, PropertyType
@@ -24,6 +26,13 @@ DOMAIN_ZAGREB = 4
 @register.filter
 def getValue(array, key):
     return array[int(key)]
+
+
+# Rich text (TinyMCE fields) may only be shown through this filter: it keeps formatting but removes
+# scripts, event handlers and javascript: links. Sanitizing on output also covers old entries.
+@register.filter
+def sanitize(html):
+    return mark_safe(nh3.clean(str(html or '')))
 
 
 # Tag for character selection

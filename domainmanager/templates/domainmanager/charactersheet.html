@@ -309,7 +309,6 @@
     </div>
 
     <script type="text/javascript">
-        {% autoescape off %}
 
             function changeHeaderInformation() {
                 $('#myModal').modal('show').find('.modal-body').load('{% url 'domainmanager:characterinformation_edit' character.pk %} ');
@@ -431,7 +430,6 @@
                 {% endif %}
             }
 
-        {% endautoescape %}
     </script>
 
 {% endblock %}

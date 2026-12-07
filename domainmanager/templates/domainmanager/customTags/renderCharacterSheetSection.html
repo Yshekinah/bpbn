@@ -8,7 +8,7 @@
             {{ field.property.name }}
             {% if field.property.description %}
                 <span class="glyphicon glyphicon-info-sign"
-                      onclick="javascript:showInfoDialog('{{ field.property.name }}','{{ field.property.description }}')"></span>{% endif %}
+                      onclick="javascript:showInfoDialog('{{ field.property.name|escapejs }}','{{ field.property.description|sanitize|escapejs }}')"></span>{% endif %}
         </div>
         <div class="col-md-4">
             {% if showValue %}

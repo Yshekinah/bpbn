@@ -32,16 +32,14 @@
                     </tr>
                     </thead>
                     <tbody>
-                    {% autoescape off %}
                         {% for message in messages %}
                             <tr>
                                 <td> {{ message.caption }} </td>
-                                <td> {{ message.preface }} </td>
-                                <td> {{ message.content }} </td>
+                                <td> {{ message.preface|sanitize }} </td>
+                                <td> {{ message.content|sanitize }} </td>
                                 <td> {{ message.schrecknetlevel }} </td>
                             </tr>
                         {% endfor %}
-                    {% endautoescape %}
                     </tbody>
                 </table>
             </div>
