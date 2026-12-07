@@ -38,7 +38,7 @@ class Country(models.Model):
     code = models.CharField(max_length=3)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
-    domain = models.ForeignKey('Domain', related_name='country_domain', default=1)
+    domain = models.ForeignKey('Domain', related_name='country_domain', default=1, on_delete=models.CASCADE)
 
     def __str__(self):
         return self.name
@@ -48,7 +48,7 @@ class Salutation(models.Model):
     name = models.CharField(max_length=100)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
-    domain = models.ForeignKey('Domain', default=1)
+    domain = models.ForeignKey('Domain', default=1, on_delete=models.CASCADE)
 
     def __str__(self):
         return self.name
@@ -56,7 +56,7 @@ class Salutation(models.Model):
 
 class Gender(models.Model):
     name = models.CharField(max_length=25)
-    domain = models.ForeignKey('Domain', default=1)
+    domain = models.ForeignKey('Domain', default=1, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
 
@@ -80,7 +80,7 @@ class AgeCategory(models.Model):
     advancedlvluplimit = models.IntegerField(default=3)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
-    domain = models.ForeignKey('Domain', default=1)
+    domain = models.ForeignKey('Domain', default=1, on_delete=models.CASCADE)
     image = models.ImageField(upload_to=set_upload_directory_path, blank=True, null=True)
 
     def __str__(self):
@@ -91,7 +91,7 @@ class PoliticalFuntion(models.Model):
     name = models.CharField(max_length=100)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
-    domain = models.ForeignKey('Domain', default=1)
+    domain = models.ForeignKey('Domain', default=1, on_delete=models.CASCADE)
     image = models.ImageField(upload_to=set_upload_directory_path, blank=True, null=True)
 
     def __str__(self):
@@ -116,9 +116,9 @@ class PoliticalFuntion(models.Model):
 
 class Person(models.Model):
     user = models.OneToOneField(User, primary_key=True, on_delete=models.CASCADE)
-    salutation = models.ForeignKey(Salutation)
-    domain = models.ForeignKey('Domain', related_name='person_domain', default=1)
-    country = models.ForeignKey(Country)
+    salutation = models.ForeignKey(Salutation, on_delete=models.CASCADE)
+    domain = models.ForeignKey('Domain', related_name='person_domain', default=1, on_delete=models.CASCADE)
+    country = models.ForeignKey(Country, on_delete=models.CASCADE)
     image = models.ImageField(upload_to=set_upload_directory_path, blank=True, null=True)
     date_of_birth = models.DateField()
     description = HTMLField(blank=True)
@@ -142,9 +142,9 @@ class Domain(models.Model):
     name = models.CharField(max_length=200)
     street = models.CharField(max_length=200, blank=True, null=True)
     postcode = models.CharField(max_length=10, blank=True, null=True)
-    country = models.ForeignKey(Country, related_name='domain_country')
-    gm = models.ForeignKey('Person', related_name='gm')
-    substitute = models.ForeignKey('Person', related_name='substitute')
+    country = models.ForeignKey(Country, related_name='domain_country', on_delete=models.CASCADE)
+    gm = models.ForeignKey('Person', related_name='gm', on_delete=models.CASCADE)
+    substitute = models.ForeignKey('Person', related_name='substitute', on_delete=models.CASCADE)
     schrecknetmessages = models.BooleanField(default=True)
     visions = models.BooleanField(default=True)
     secrets = models.BooleanField(default=True)
@@ -171,7 +171,7 @@ class Domain(models.Model):
 class Sect(models.Model):
     name = models.CharField(max_length=100)
     image = models.ImageField(upload_to=set_upload_directory_path, blank=True, null=True)
-    domain = models.ForeignKey(Domain, default=1)
+    domain = models.ForeignKey(Domain, default=1, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
 
@@ -182,7 +182,7 @@ class Sect(models.Model):
 class Rank(models.Model):
     name = models.CharField(max_length=100)
     image = models.ImageField(upload_to=set_upload_directory_path, blank=True, null=True)
-    domain = models.ForeignKey(Domain, default=1)
+    domain = models.ForeignKey(Domain, default=1, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
 
@@ -193,7 +193,7 @@ class Rank(models.Model):
 class Event(models.Model):
     name = models.CharField(max_length=100, default="Insert event title")
     description = models.TextField()
-    domain = models.ForeignKey(Domain)
+    domain = models.ForeignKey(Domain, on_delete=models.CASCADE)
     start_date = models.DateField()
     end_date = models.DateField()
     created = models.DateTimeField(auto_now_add=True)
@@ -209,9 +209,9 @@ class Property(models.Model):
 
     STATUS = Choices((1, 'yes', 'Yes'), (2, 'no', 'No'))
     name = models.CharField(max_length=100)
-    type = models.ForeignKey('PropertyType', related_name='type')
+    type = models.ForeignKey('PropertyType', related_name='type', on_delete=models.CASCADE)
     description = models.TextField(default='please insert a useful manual text', blank=True, null=True)
-    domain = models.ForeignKey(Domain, related_name='property_domain', default=1)
+    domain = models.ForeignKey(Domain, related_name='property_domain', default=1, on_delete=models.CASCADE)
     initalizeatcharactercreation = models.IntegerField(choices=STATUS, default=STATUS.no, verbose_name="Initialize at character creation")
     xpprize = models.IntegerField(default=0, help_text='Only use XP costs here for merits and flaws! All other XP costs are set in property types')
     created = models.DateTimeField(auto_now_add=True)
@@ -225,10 +225,10 @@ class Clan(models.Model):
     STATUS = Choices((1, 'standard', 'Standard clan'), (2, 'restricted', 'Restricted clan'))
     name = models.CharField(max_length=100)
     image = models.ImageField(upload_to=set_upload_directory_path, blank=True, null=True)
-    parent = models.ForeignKey('Clan', related_name='parentclan', blank=True, null=True)
+    parent = models.ForeignKey('Clan', related_name='parentclan', blank=True, null=True, on_delete=models.CASCADE)
     disciplines = models.ManyToManyField(Property, through='ClanProperty')
     standardclan = models.IntegerField(choices=STATUS, default=STATUS.standard)
-    domain = models.ForeignKey(Domain, default=1)
+    domain = models.ForeignKey(Domain, default=1, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
 
@@ -262,7 +262,7 @@ class Character(models.Model):
     STATUS_visions = Choices((1, 'yes', 'Yes'), (2, 'no', 'No'))
     STATUS_active = Choices((1, 'active', 'Active'), (2, 'passive', 'Passive'))
     player = models.ForeignKey('Person', on_delete=models.CASCADE, default=1)
-    salutation = models.ForeignKey(Salutation, default=1)
+    salutation = models.ForeignKey(Salutation, default=1, on_delete=models.CASCADE)
     nickname = models.CharField(max_length=200, blank=True)
     firstname = models.CharField(max_length=200)
     lastname = models.CharField(max_length=200, blank=True, null=True)
@@ -282,20 +282,20 @@ class Character(models.Model):
         help_text="What is the Schrecknet level of the character?",
         verbose_name='Schrecknet level'
     )
-    clan = models.ForeignKey(Clan)
-    sect = models.ForeignKey(Sect, default=1)
+    clan = models.ForeignKey(Clan, on_delete=models.CASCADE)
+    sect = models.ForeignKey(Sect, default=1, on_delete=models.CASCADE)
     date_of_birth = models.DateField(default=date.today)
     date_of_death = models.DateField(default=date.today)
-    gender = models.ForeignKey(Gender, default=1)
-    rank = models.ForeignKey(Rank, default=1)
+    gender = models.ForeignKey(Gender, default=1, on_delete=models.CASCADE)
+    rank = models.ForeignKey(Rank, default=1, on_delete=models.CASCADE)
     clan_rank = models.IntegerField(default=1)
-    function = models.ForeignKey(PoliticalFuntion, default=6)
-    age_category = models.ForeignKey(AgeCategory, default=1)
+    function = models.ForeignKey(PoliticalFuntion, default=6, on_delete=models.CASCADE)
+    age_category = models.ForeignKey(AgeCategory, default=1, on_delete=models.CASCADE)
     willpower = models.IntegerField(default=5)
     humanity = models.IntegerField(default=5)
     frenzy = models.IntegerField(default=5)
     bloodpool = models.IntegerField(default=10)
-    domain = models.ForeignKey('Domain', related_name='character_domain', default=1)
+    domain = models.ForeignKey('Domain', related_name='character_domain', default=1, on_delete=models.CASCADE)
     active = models.IntegerField(choices=STATUS_active, default=STATUS_active.active)
     sire = models.CharField(max_length=250, blank=True, null=True)
     finished = models.BooleanField(default=False)
@@ -311,7 +311,7 @@ class Character(models.Model):
         verbose_name='Vision level'
     )
     properties = models.ManyToManyField(Property, through='CharacterProperty')
-    secretclan = models.ForeignKey(Clan, related_name='secretclan', blank=True, null=True)
+    secretclan = models.ForeignKey(Clan, related_name='secretclan', blank=True, null=True, on_delete=models.CASCADE)
     image = models.ImageField(upload_to=set_upload_directory_path, blank=True, null=True)
 
     created = models.DateTimeField(auto_now_add=True)
@@ -339,7 +339,7 @@ class PropertyType(models.Model):
                      (15, 'secrets', 'Secrets'))
 
     name = models.CharField(max_length=100)
-    domain = models.ForeignKey('Domain', related_name='propertytype_domain', default=1)
+    domain = models.ForeignKey('Domain', related_name='propertytype_domain', default=1, on_delete=models.CASCADE)
     xpmultiplier = models.IntegerField(default=1)
     xpinitialprize = models.IntegerField(default=5)
     stattype = models.IntegerField(choices=STATUS, default=STATUS.talents)
@@ -354,8 +354,8 @@ class ClanProperty(models.Model):
     class Meta:
         verbose_name_plural = 'clan properties'
 
-    clan = models.ForeignKey(Clan)
-    property = models.ForeignKey(Property, limit_choices_to={'type_id': PropertyType.STATUS.disciplines})
+    clan = models.ForeignKey(Clan, on_delete=models.CASCADE)
+    property = models.ForeignKey(Property, limit_choices_to={'type_id': PropertyType.STATUS.disciplines}, on_delete=models.CASCADE)
     domain = models.ForeignKey('Domain', on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
@@ -491,7 +491,7 @@ class BoonCategory(models.Model):
 
     name = models.CharField(max_length=200)
     weight = models.IntegerField(default=0)
-    domain = models.ForeignKey('Domain')
+    domain = models.ForeignKey('Domain', on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
 
@@ -504,9 +504,9 @@ class Boon(models.Model):
     # could use it in future versions for a translations
     # STATUS = Choices(('draft', _('draft')), ('published', _('published')))
     STATUS = Choices((1, 'waiting', 'Waiting for approval'), (2, 'accepted', 'Accepted'), (3, 'declined', 'Declined'), (4, 'resolved', 'Resolved'))
-    master = models.ForeignKey(Character, related_name='master', blank=True, null=True)
-    slave = models.ForeignKey(Character, related_name='slave')
-    category = models.ForeignKey(BoonCategory, related_name='category')
+    master = models.ForeignKey(Character, related_name='master', blank=True, null=True, on_delete=models.CASCADE)
+    slave = models.ForeignKey(Character, related_name='slave', on_delete=models.CASCADE)
+    category = models.ForeignKey(BoonCategory, related_name='category', on_delete=models.CASCADE)
     note = models.TextField(default="please fill out a short decription")
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
@@ -533,7 +533,7 @@ class Xpearned(models.Model):
 
     characters = models.ManyToManyField(Character, blank=False)
     value = models.IntegerField(blank=False, null=False, default=1)
-    event = models.ForeignKey(Event, blank=True, null=True)
+    event = models.ForeignKey(Event, blank=True, null=True, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
     note = models.CharField(max_length=250, blank=True, null=True)
@@ -562,7 +562,7 @@ class Xpspent(models.Model):
     class Meta:
         verbose_name_plural = 'XPs spent'
 
-    character = models.ForeignKey(Character, blank=False, default=1)
+    character = models.ForeignKey(Character, blank=False, default=1, on_delete=models.CASCADE)
     oldvalue = models.IntegerField(blank=False, null=False, default=1)
     newvalue = models.IntegerField(blank=False, null=False, default=1)
     xpcost = models.IntegerField(blank=False, null=False, default=1)
@@ -585,7 +585,7 @@ class News(models.Model):
     validfrom = models.DateField(blank=True, null=True)
     validuntil = models.DateField(blank=True, null=True)
     domains = models.ManyToManyField(Domain)
-    author = models.ForeignKey(Person)
+    author = models.ForeignKey(Person, on_delete=models.CASCADE)
     thumb = models.ImageField(upload_to=set_upload_directory_path, blank=True, null=True)
     image = models.ImageField(upload_to=set_upload_directory_path, blank=True, null=True)
     attachment = models.FileField(upload_to=set_upload_directory_path, blank=True, null=True)
@@ -616,8 +616,8 @@ class Vision(models.Model):
     caption = models.CharField(max_length=250, null=False)
     preface = HTMLField(default="Add an introduction here")
     content = HTMLField(default="Add the main content here")
-    domain = models.ForeignKey('Domain')
-    author = models.ForeignKey(Person)
+    domain = models.ForeignKey('Domain', on_delete=models.CASCADE)
+    author = models.ForeignKey(Person, on_delete=models.CASCADE)
     attachment = models.FileField(upload_to=set_upload_directory_path, blank=True, null=True)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
@@ -640,8 +640,8 @@ class SchreckNet(models.Model):
     caption = models.CharField(max_length=250, null=False)
     preface = HTMLField(default="Add an introduction here")
     content = HTMLField(default="Add the main content here")
-    domain = models.ForeignKey('Domain')
-    author = models.ForeignKey(Person)
+    domain = models.ForeignKey('Domain', on_delete=models.CASCADE)
+    author = models.ForeignKey(Person, on_delete=models.CASCADE)
     attachment = models.FileField(upload_to=set_upload_directory_path, blank=True, null=True)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
@@ -665,12 +665,12 @@ class Genealogy(models.Model):
         verbose_name_plural = 'Genealogy'
 
     name = models.CharField(max_length=100)
-    sire = models.ForeignKey('Genealogy', blank=True, null=True)
+    sire = models.ForeignKey('Genealogy', blank=True, null=True, on_delete=models.CASCADE)
     initial_generation = models.IntegerField(default=10, blank=True)
     current_generation = models.IntegerField(default=10, blank=True)
-    character = models.ForeignKey('Character', blank=True, null=True)
-    clan = models.ForeignKey('Clan', blank=True, null=True)
-    domain = models.ForeignKey('Domain', default=1)
+    character = models.ForeignKey('Character', blank=True, null=True, on_delete=models.CASCADE)
+    clan = models.ForeignKey('Clan', blank=True, null=True, on_delete=models.CASCADE)
+    domain = models.ForeignKey('Domain', default=1, on_delete=models.CASCADE)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
 

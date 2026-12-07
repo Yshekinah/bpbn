@@ -5,7 +5,7 @@ from __future__ import unicode_literals
 import datetime
 from django.db import migrations, models
 import django.db.models.deletion
-from django.utils.timezone import utc
+from datetime import timezone
 import model_utils.fields
 
 
@@ -24,7 +24,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='charactershopping',
             name='created',
-            field=models.DateTimeField(auto_now_add=True, default=datetime.datetime(2016, 7, 29, 14, 17, 14, 182069, tzinfo=utc)),
+            field=models.DateTimeField(auto_now_add=True, default=datetime.datetime(2016, 7, 29, 14, 17, 14, 182069, tzinfo=timezone.utc)),
             preserve_default=False,
         ),
         migrations.AddField(
@@ -50,7 +50,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='charactershopping',
             name='timestamp',
-            field=models.DateTimeField(auto_now=True, default=datetime.datetime(2016, 7, 29, 14, 17, 19, 471979, tzinfo=utc)),
+            field=models.DateTimeField(auto_now=True, default=datetime.datetime(2016, 7, 29, 14, 17, 19, 471979, tzinfo=timezone.utc)),
             preserve_default=False,
         ),
         migrations.AddField(

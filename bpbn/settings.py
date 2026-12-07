@@ -48,13 +48,12 @@ INSTALLED_APPS = [
     'coverage',
 ]
 
-MIDDLEWARE_CLASSES = [
+MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'django.contrib.auth.middleware.SessionAuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -138,9 +137,10 @@ TIME_ZONE = 'Europe/Vienna'
 
 USE_I18N = True
 
-USE_L10N = True
-
 USE_TZ = True
+
+# Keep 32-bit integer primary keys (as created by the old migrations)
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/1.9/howto/static-files/
@@ -159,10 +159,11 @@ MEDIA_ROOT = os.path.join(BASE_DIR, "domainmanager/upload")
 
 LOGIN_URL = '/admin/login/'
 
-TINYMCE_JS_URL = os.path.join(STATIC_URL, 'js/tinymce/tinymce.min.js')
+# Uses the TinyMCE 7 bundled with django-tinymce (the vendored TinyMCE 4 in static/js/tinymce is no longer used).
+# spellchecker and paste plugins were removed in TinyMCE 6 (paste is built in, spellcheck is the browser's).
 TINYMCE_DEFAULT_CONFIG = {
-    'plugins' :'table, spellchecker, paste, searchreplace',
-    'theme' : 'modern',
-    'cleanup_on_startup':True ,
-    'custom_undo_redo_levels':10 ,
+    'license_key': 'gpl',
+    'plugins': 'table searchreplace',
+    'browser_spellcheck': True,
+    'custom_undo_redo_levels': 10,
 }

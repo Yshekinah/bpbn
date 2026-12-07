@@ -1,7 +1,6 @@
 from django import template
 from django.shortcuts import get_object_or_404
 from django.template.base import Node
-from django.utils.functional import allow_lazy
 
 from domainmanager.logic import adminTools, characterTools
 from domainmanager.models import Character, CharacterProperty, Event, News, Person, PropertyType
@@ -227,5 +226,4 @@ class LinebreaklessNode(Node):
         self.nodelist = nodelist
 
     def render(self, context):
-        strip_line_breaks = allow_lazy(lambda x: x.replace('\n', ''), str)
-        return strip_line_breaks(self.nodelist.render(context).strip())
+        return self.nodelist.render(context).strip().replace('\n', '')

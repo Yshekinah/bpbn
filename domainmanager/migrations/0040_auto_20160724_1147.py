@@ -5,7 +5,7 @@ from __future__ import unicode_literals
 import datetime
 from django.db import migrations, models
 import django.db.models.deletion
-from django.utils.timezone import utc
+from datetime import timezone
 
 
 class Migration(migrations.Migration):
@@ -18,49 +18,49 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='boon',
             name='created',
-            field=models.DateTimeField(auto_now_add=True, default=datetime.datetime(2016, 7, 24, 9, 47, 31, 881696, tzinfo=utc)),
+            field=models.DateTimeField(auto_now_add=True, default=datetime.datetime(2016, 7, 24, 9, 47, 31, 881696, tzinfo=timezone.utc)),
             preserve_default=False,
         ),
         migrations.AddField(
             model_name='boon',
             name='timestamp',
-            field=models.DateTimeField(auto_now=True, default=datetime.datetime(2016, 7, 24, 9, 47, 38, 928823, tzinfo=utc)),
+            field=models.DateTimeField(auto_now=True, default=datetime.datetime(2016, 7, 24, 9, 47, 38, 928823, tzinfo=timezone.utc)),
             preserve_default=False,
         ),
         migrations.AddField(
             model_name='character',
             name='created',
-            field=models.DateTimeField(auto_now_add=True, default=datetime.datetime(2016, 7, 24, 9, 47, 41, 53727, tzinfo=utc)),
+            field=models.DateTimeField(auto_now_add=True, default=datetime.datetime(2016, 7, 24, 9, 47, 41, 53727, tzinfo=timezone.utc)),
             preserve_default=False,
         ),
         migrations.AddField(
             model_name='character',
             name='timestamp',
-            field=models.DateTimeField(auto_now=True, default=datetime.datetime(2016, 7, 24, 9, 47, 43, 38197, tzinfo=utc)),
+            field=models.DateTimeField(auto_now=True, default=datetime.datetime(2016, 7, 24, 9, 47, 43, 38197, tzinfo=timezone.utc)),
             preserve_default=False,
         ),
         migrations.AddField(
             model_name='characterproperty',
             name='created',
-            field=models.DateTimeField(auto_now_add=True, default=datetime.datetime(2016, 7, 24, 9, 47, 44, 788249, tzinfo=utc)),
+            field=models.DateTimeField(auto_now_add=True, default=datetime.datetime(2016, 7, 24, 9, 47, 44, 788249, tzinfo=timezone.utc)),
             preserve_default=False,
         ),
         migrations.AddField(
             model_name='characterproperty',
             name='timestamp',
-            field=models.DateTimeField(auto_now=True, default=datetime.datetime(2016, 7, 24, 9, 47, 46, 507069, tzinfo=utc)),
+            field=models.DateTimeField(auto_now=True, default=datetime.datetime(2016, 7, 24, 9, 47, 46, 507069, tzinfo=timezone.utc)),
             preserve_default=False,
         ),
         migrations.AddField(
             model_name='xp',
             name='created',
-            field=models.DateTimeField(auto_now_add=True, default=datetime.datetime(2016, 7, 24, 9, 47, 51, 207107, tzinfo=utc)),
+            field=models.DateTimeField(auto_now_add=True, default=datetime.datetime(2016, 7, 24, 9, 47, 51, 207107, tzinfo=timezone.utc)),
             preserve_default=False,
         ),
         migrations.AddField(
             model_name='xp',
             name='timestamp',
-            field=models.DateTimeField(auto_now=True, default=datetime.datetime(2016, 7, 24, 9, 47, 53, 347934, tzinfo=utc)),
+            field=models.DateTimeField(auto_now=True, default=datetime.datetime(2016, 7, 24, 9, 47, 53, 347934, tzinfo=timezone.utc)),
             preserve_default=False,
         ),
         migrations.AlterField(

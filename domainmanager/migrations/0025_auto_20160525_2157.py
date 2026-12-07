@@ -13,14 +13,33 @@ class Migration(migrations.Migration):
         ('domainmanager', '0024_auto_20160525_2153'),
     ]
 
+    # Changed in 2026 so this runs on a fresh database with current Django, which checks
+    # foreign keys on SQLite: the primary key is switched first, then the five tables that
+    # reference Person are rebuilt (constraint off, then on again) so their foreign keys
+    # point to person.user_id instead of the removed person.id. The end state is unchanged;
+    # existing databases applied this migration long ago and never run it again.
     operations = [
-        migrations.RemoveField(
-            model_name='person',
-            name='id',
-        ),
         migrations.AlterField(
             model_name='person',
             name='user',
             field=models.OneToOneField(default=1, on_delete=django.db.models.deletion.CASCADE, primary_key=True, serialize=False, to=settings.AUTH_USER_MODEL),
         ),
+        migrations.RemoveField(
+            model_name='person',
+            name='id',
+        ),
+    ] + [
+        migrations.AlterField(
+            model_name=model_name,
+            name=name,
+            field=models.ForeignKey(db_constraint=constraint, on_delete=django.db.models.deletion.CASCADE, to='domainmanager.person', **kwargs),
+        )
+        for model_name, name, kwargs in [
+            ('character', 'player', {'default': 1}),
+            ('domain', 'gm', {'related_name': 'gm'}),
+            ('domain', 'substitute', {'related_name': 'substitute'}),
+            ('boon', 'master', {'related_name': 'master'}),
+            ('boon', 'slave', {'related_name': 'slave'}),
+        ]
+        for constraint in (False, True)
     ]
