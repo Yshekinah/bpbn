@@ -14,6 +14,8 @@ venv/
 
 # Data: databases, uploads, spreadsheets (may contain personal data)
 *.sqlite3
-domainmanager/upload/
+# Player uploads stay out of git; master-data logos (clan, sect, rank, ...) are tracked
+domainmanager/upload/*/action/
+domainmanager/upload/*/character/
 *.xlsx
 ~$*
