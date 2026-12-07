@@ -561,6 +561,14 @@ def genealogy2(request):
 
 #############################################################ADMINAREA#############################################################
 
+def getObjectInGmDomain(user, model, pk, domain_lookup):
+    """Fetch an object for a GM action, but only from the GM's own domain (superusers: any domain)."""
+    filters = {'pk': pk}
+    if not user.is_superuser:
+        filters[domain_lookup] = adminTools.getDomainFromPerson(user.id)
+    return get_object_or_404(model, **filters)
+
+
 @login_required()
 @staff_member_required
 def adminboons(request):
@@ -592,7 +600,7 @@ def adminbasket(request):
 @login_required()
 @staff_member_required
 def adminshopping_validation(request, property_id, hash, answer):
-    property = get_object_or_404(CharacterShopping, pk=property_id)
+    property = getObjectInGmDomain(request.user, CharacterShopping, property_id, 'character__domain')
 
     if property.hash_gm == hash:
         if int(answer) == property.STATUS.accepted:
@@ -612,7 +620,7 @@ def adminshopping_validation(request, property_id, hash, answer):
 @login_required()
 @staff_member_required
 def adminboon_validation(request, boon_id, hash, answer):
-    boon = get_object_or_404(Boon, pk=boon_id)
+    boon = getObjectInGmDomain(request.user, Boon, boon_id, 'slave__domain')
 
     if boon.hash_gm == hash:
         if answer == str(boon.STATUS.accepted):

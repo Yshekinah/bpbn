@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase
 
 from domainmanager.logic import characterTools
-from domainmanager.models import Action, CharacterCreation, CharacterProperty, CharacterShopping, Downtime
+from domainmanager.models import Action, Boon, CharacterCreation, CharacterProperty, CharacterShopping, Downtime
 
 
 class RandomStringTest(SimpleTestCase):
@@ -76,3 +76,31 @@ class AccessControlTest(FixtureTestCase):
     def test_cannot_create_character_for_another_player(self):
         response = self.client.post('/domainmanager/character_create/', {'player': 2})
         self.assertIn('player', response.context['form'].errors)
+
+
+class GmDomainTest(FixtureTestCase):
+    """Staff user 5 (Warsaw) must not approve items of Budapest characters; staff user 3 (Budapest) may."""
+
+    def setUp(self):
+        self.item = CharacterShopping.objects.create(character_id=1, property_id=48, hash_gm='h' * 20)  # Budapest
+        self.boon = Boon.objects.create(master_id=48, slave_id=1, category_id=1, hash_gm='g' * 20)
+
+    def approve(self):
+        accepted = CharacterShopping.STATUS.accepted
+        shop = self.client.post(f'/domainmanager/adminshopping_validation/{self.item.pk}/{"h" * 20}/{accepted}')
+        boon = self.client.post(f'/domainmanager/adminboon_validation/{self.boon.pk}/{"g" * 20}/{Boon.STATUS.accepted}')
+        self.item.refresh_from_db()
+        self.boon.refresh_from_db()
+        return shop.status_code, boon.status_code
+
+    def test_gm_of_other_domain_cannot_approve(self):
+        self.login(5, staff=True)
+        self.assertEqual(self.approve(), (404, 404))
+        self.assertEqual(self.item.approvedbygm, CharacterShopping.STATUS.waiting)
+        self.assertEqual(self.boon.approvedbygm, Boon.STATUS.waiting)
+
+    def test_gm_of_own_domain_can_approve(self):
+        self.login(3, staff=True)
+        self.assertEqual(self.approve(), (302, 302))
+        self.assertEqual(self.item.approvedbygm, CharacterShopping.STATUS.accepted)
+        self.assertEqual(self.boon.approvedbygm, Boon.STATUS.accepted)
