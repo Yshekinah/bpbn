@@ -1,3 +1,6 @@
+import secrets
+import string
+
 from django.db import transaction
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404
@@ -95,8 +98,9 @@ def getXPforCharacter(character):
 # Gives a random String with length
 # used in creating a boon for security reasons
 def random_string(length=20):
+    # secrets, not random: these strings guard boon/shopping approvals and must not be guessable
     pool = string.ascii_letters + string.digits
-    return str(''.join(random.choice(pool) for i in range(length)))
+    return ''.join(secrets.choice(pool) for i in range(length))
 
 
 # give initial XP
