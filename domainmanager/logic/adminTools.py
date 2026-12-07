@@ -1,5 +1,4 @@
 from django.shortcuts import get_object_or_404
-from django.shortcuts import render
 
 from domainmanager.models import Character, Person
 
@@ -29,16 +28,3 @@ def getDomainFromPerson(user_id):
     person = get_object_or_404(Person, pk=user_id)
     return person.domain
 
-
-def hasCharacter(request, character_id):
-    characters = Character.objects.filter(player__pk=request.user.pk)
-    found = False
-
-    for character in characters:
-        if str(character.pk) == character_id:
-            found = True
-
-    if found or request.user.is_superuser:
-        pass
-    else:
-        return render(request, 'domainmanager/base.html')

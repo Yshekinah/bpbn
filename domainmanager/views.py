@@ -1,8 +1,11 @@
+from functools import wraps
+
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.db.models import Sum
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.shortcuts import redirect
 
@@ -14,22 +17,19 @@ from .models import *
 # , Boon, Character, CharacterShopping, Clan, Domain, Person, Property, PropertyType, Vampire, Xpearned, Xpspent
 
 
+def checkOwnsCharacter(user, character_id):
+    """Raise 404 unless the user owns the character (superusers may access every character)."""
+    if not (user.is_superuser or Character.objects.filter(pk=character_id, player__pk=user.pk).exists()):
+        raise Http404
+
+
 # handy decorator so only superusers and users who own the correspondng character
 # are allowed to manipulate or view content regarding the character
 def hasCharacter(func):
+    @wraps(func)
     def func_wrapper(request, character_id, *args, **kwargs):
-
-        characters = Character.objects.filter(player__pk=request.user.pk)
-        found = False
-
-        for character in characters:
-            if str(character.pk) == character_id:
-                found = True
-
-        if found or request.user.is_superuser:
-            return func(request, character_id, *args, **kwargs)
-        else:
-            return render(request, 'domainmanager/base.html')
+        checkOwnsCharacter(request.user, character_id)
+        return func(request, character_id, *args, **kwargs)
 
     return func_wrapper
 
@@ -130,10 +130,27 @@ def siresearch(request):
 # Create the character
 @login_required()
 def character_create(request):
+    form = CharacterFormCreate(request.POST or None)
+
+    # Superusers may create characters for anyone. Everyone else is limited to their own Person and
+    # domain; the limits must also apply to POST, or a crafted request could bypass them.
+    if not request.user.is_superuser:
+        person = get_object_or_404(Person, pk=request.user.id)
+        form.fields['player'].queryset = Person.objects.filter(pk=request.user.id)
+        form.fields['salutation'].queryset = Salutation.objects.filter(domain=person.domain)
+        form.fields['sect'].queryset = Sect.objects.filter(domain=person.domain)
+        form.fields['rank'].queryset = Rank.objects.filter(domain=person.domain)
+        form.fields['gender'].queryset = Gender.objects.filter(domain=person.domain)
+        form.fields['function'].queryset = PoliticalFuntion.objects.filter(domain=person.domain)
+
+        if not request.user.is_staff:
+            form.fields['clan'].queryset = Clan.objects.filter(domain=person.domain).exclude(standardclan__exact=Clan.STATUS.restricted)
+
+        form.fields['age_category'].queryset = AgeCategory.objects.filter(domain=person.domain)
+        form.fields['domain'].queryset = Domain.objects.filter(pk=person.domain.id)
+        form.fields['sire'].queryset = Character.objects.filter(domain=person.domain)
+
     if request.method == "POST":
-
-        form = CharacterFormCreate(request.POST)
-
         if form.is_valid():
             character = form.save()
             character.finished = False
@@ -157,29 +174,6 @@ def character_create(request):
             characterTools.createInitialXP(character)
 
             return redirect('domainmanager:charactersheet', character.pk)
-    else:
-
-        form = CharacterFormCreate()
-
-        # If user is admin give him special rights at character creation
-        if request.user.is_superuser:
-            print("Create character as super user")
-        # if user is only "staff or player" restrict his rights
-        else:
-            form.fields['player'].queryset = Person.objects.filter(pk=request.user.id)
-            person = get_object_or_404(Person, pk=request.user.id)
-            form.fields['salutation'].queryset = Salutation.objects.filter(domain=person.domain)
-            form.fields['sect'].queryset = Sect.objects.filter(domain=person.domain)
-            form.fields['rank'].queryset = Rank.objects.filter(domain=person.domain)
-            form.fields['gender'].queryset = Gender.objects.filter(domain=person.domain)
-            form.fields['function'].queryset = PoliticalFuntion.objects.filter(domain=person.domain)
-
-            if not request.user.is_staff:
-                form.fields['clan'].queryset = Clan.objects.filter(domain=person.domain).exclude(standardclan__exact=Clan.STATUS.restricted)
-
-            form.fields['age_category'].queryset = AgeCategory.objects.filter(domain=person.domain)
-            form.fields['domain'].queryset = Domain.objects.filter(pk=person.domain.id)
-            form.fields['sire'].queryset = Character.objects.filter(domain=person.domain)
 
     return render(request, 'domainmanager/forms/character_create.html', {'form': form})
 
@@ -330,12 +324,11 @@ def charactershopping(request, character_id):
 
 
 @login_required()
+@hasCharacter
 def charactershopping_cancel(request, character_id, item_id):
-    adminTools.hasCharacter(request, character_id)
+    item = get_object_or_404(CharacterShopping, pk=item_id, character_id=character_id)
 
-    item = get_object_or_404(CharacterShopping, pk=item_id)
-
-    if item.approvedbygm == item.STATUS.waiting and str(item.character.id) == character_id:
+    if item.approvedbygm == item.STATUS.waiting:
         item.delete()
 
     return redirect('domainmanager:characterbasket', character_id)
@@ -354,23 +347,25 @@ def characterbasket(request, character_id):
 
 @login_required()
 def lvlup(request, characterproperty_id):
-    characterProperty = CharacterProperty.objects.get(pk=characterproperty_id)
+    characterProperty = get_object_or_404(CharacterProperty, pk=characterproperty_id)
     character_id = characterProperty.character.pk
+    checkOwnsCharacter(request.user, character_id)
 
-    # Is it the correct user?
-    if request.user.pk == characterProperty.character.player.pk:
-        characterProperties = CharacterProperty.objects.filter(pk=characterproperty_id)
-        if characterTools.checkXP(characterProperty.character, characterProperties):
-            characterProperty.value += 1
-            characterProperty.save()
+    characterProperties = CharacterProperty.objects.filter(pk=characterproperty_id)
+    if characterTools.checkXP(characterProperty.character, characterProperties):
+        characterProperty.value += 1
+        characterProperty.save()
 
     return redirect('domainmanager:charactersheet', character_id)
 
 
 @login_required()
 def advancedlvlup(request, characterproperty_id, action):
-    characterProperty = CharacterProperty.objects.get(pk=characterproperty_id)
+    if action not in ('raise', 'lower'):
+        raise Http404
+    characterProperty = get_object_or_404(CharacterProperty, pk=characterproperty_id)
     character_id = characterProperty.character.pk
+    checkOwnsCharacter(request.user, character_id)
     characterCreation = get_object_or_404(CharacterCreation, character_id=character_id)
 
     if action == 'raise':
@@ -378,72 +373,68 @@ def advancedlvlup(request, characterproperty_id, action):
     else:
         value = -1
 
-    # Is it the correct user?
-    if request.user.pk == characterProperty.character.player.pk:
-        # characterProperties = CharacterProperty.objects.filter(pk=characterproperty_id)
+    if characterProperty.property.type.stattype in (PropertyType.STATUS.physical, PropertyType.STATUS.social, PropertyType.STATUS.mental):
+        if characterProperty.character.age_category.startingabilities >= characterCreation.abilities + value:
 
-        if characterProperty.property.type.stattype in (PropertyType.STATUS.physical, PropertyType.STATUS.social, PropertyType.STATUS.mental):
-            if characterProperty.character.age_category.startingabilities >= characterCreation.abilities + value:
+            if action == 'lower' and not characterProperty.value == 1:
+                characterProperty.value += value
+                characterCreation.abilities += value
+            elif action == 'raise':
+                characterProperty.value += value
+                characterCreation.abilities += value
 
-                if action == 'lower' and not characterProperty.value == 1:
-                    characterProperty.value += value
-                    characterCreation.abilities += value
-                elif action == 'raise':
-                    characterProperty.value += value
-                    characterCreation.abilities += value
+    elif characterProperty.property.type.stattype in (PropertyType.STATUS.skills, PropertyType.STATUS.talents, PropertyType.STATUS.knowledges):
+        if characterProperty.character.age_category.startingskills >= characterCreation.skills + value:
 
-        elif characterProperty.property.type.stattype in (PropertyType.STATUS.skills, PropertyType.STATUS.talents, PropertyType.STATUS.knowledges):
-            if characterProperty.character.age_category.startingskills >= characterCreation.skills + value:
+            if action == 'lower' and not characterProperty.value == 0 and not characterCreation.skills == 0:
+                characterProperty.value += value
+                characterCreation.skills += value
+            elif action == 'raise':
+                characterProperty.value += value
+                characterCreation.skills += value
 
-                if action == 'lower' and not characterProperty.value == 0 and not characterCreation.skills == 0:
-                    characterProperty.value += value
-                    characterCreation.skills += value
-                elif action == 'raise':
-                    characterProperty.value += value
-                    characterCreation.skills += value
+    elif characterProperty.property.type.stattype == PropertyType.STATUS.disciplines:
+        if characterProperty.character.age_category.startingdisciplines >= characterCreation.disciplines + value:
 
-        elif characterProperty.property.type.stattype == PropertyType.STATUS.disciplines:
-            if characterProperty.character.age_category.startingdisciplines >= characterCreation.disciplines + value:
+            if action == 'lower' and not characterProperty.value == 0 and not characterCreation.disciplines == 0:
+                characterProperty.value += value
+                characterCreation.disciplines += value
+            elif action == 'raise':
+                characterProperty.value += value
+                characterCreation.disciplines += value
 
-                if action == 'lower' and not characterProperty.value == 0 and not characterCreation.disciplines == 0:
-                    characterProperty.value += value
-                    characterCreation.disciplines += value
-                elif action == 'raise':
-                    characterProperty.value += value
-                    characterCreation.disciplines += value
+    elif characterProperty.property.type.stattype == PropertyType.STATUS.influences:
+        if characterProperty.character.age_category.startinginfluences >= characterCreation.influences + value:
 
-        elif characterProperty.property.type.stattype == PropertyType.STATUS.influences:
-            if characterProperty.character.age_category.startinginfluences >= characterCreation.influences + value:
+            if action == 'lower' and not characterProperty.value == 0 and not characterCreation.influences == 0:
+                characterProperty.value += value
+                characterCreation.influences += value
+            elif action == 'raise':
+                characterProperty.value += value
+                characterCreation.influences += value
 
-                if action == 'lower' and not characterProperty.value == 0 and not characterCreation.influences == 0:
-                    characterProperty.value += value
-                    characterCreation.influences += value
-                elif action == 'raise':
-                    characterProperty.value += value
-                    characterCreation.influences += value
+    elif characterProperty.property.type.stattype == PropertyType.STATUS.backgrounds:
+        if characterProperty.character.age_category.startingbackgrounds >= characterCreation.backgrounds + value:
 
-        elif characterProperty.property.type.stattype == PropertyType.STATUS.backgrounds:
-            if characterProperty.character.age_category.startingbackgrounds >= characterCreation.backgrounds + value:
+            if action == 'lower' and not characterProperty.value == 0 and not characterCreation.backgrounds == 0:
+                characterProperty.value += value
+                characterCreation.backgrounds += value
+            elif action == 'raise':
+                characterProperty.value += value
+                characterCreation.backgrounds += value
 
-                if action == 'lower' and not characterProperty.value == 0 and not characterCreation.backgrounds == 0:
-                    characterProperty.value += value
-                    characterCreation.backgrounds += value
-                elif action == 'raise':
-                    characterProperty.value += value
-                    characterCreation.backgrounds += value
+    elif characterProperty.property.type.stattype == PropertyType.STATUS.secrets:
+        if characterProperty.character.age_category.startingsecrets >= characterCreation.secrets + value:
 
-        elif characterProperty.property.type.stattype == PropertyType.STATUS.secrets:
-            if characterProperty.character.age_category.startingsecrets >= characterCreation.secrets + value:
+            if action == 'lower' and not characterProperty.value == 0 and not characterCreation.secrets == 0:
+                characterProperty.value += value
+                characterCreation.secrets += value
+            elif action == 'raise':
+                characterProperty.value += value
+                characterCreation.secrets += value
 
-                if action == 'lower' and not characterProperty.value == 0 and not characterCreation.secrets == 0:
-                    characterProperty.value += value
-                    characterCreation.secrets += value
-                elif action == 'raise':
-                    characterProperty.value += value
-                    characterCreation.secrets += value
-
-        characterCreation.save()
-        characterProperty.save()
+    characterCreation.save()
+    characterProperty.save()
 
     return redirect('domainmanager:charactersheet', character_id)
 
@@ -497,16 +488,14 @@ def characteractions(request, character_id):
 @login_required()
 def characteraction_edit(request, action_id):
     actionObject = get_object_or_404(Action, pk=action_id)
+    checkOwnsCharacter(request.user, actionObject.character_id)
 
     if request.method == "POST":
         form = ActionForm(request.POST, request.FILES, instance=actionObject)
 
         if form.is_valid():
-            action = form.save(commit=False)
-            action.character = actionObject.character
-            action.downtime = actionObject.downtime
-            action.save()
-            return redirect('domainmanager:characteractions', request.session['active_character_id'])
+            form.save()
+            return redirect('domainmanager:characteractions', actionObject.character_id)
 
     else:
         form = ActionForm(instance=actionObject)
