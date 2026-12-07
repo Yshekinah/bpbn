@@ -61,56 +61,26 @@ MIDDLEWARE_CLASSES = [
 
 ROOT_URLCONF = 'bpbn.urls'
 
-TEMPLATES = []
-
-server = os.path.abspath("settings.py")
-
-# D:\\ indicates local development environment
-if server.startswith("D:\\"):
-
-    TEMPLATES = [
-        {
-            'BACKEND': 'django.template.backends.django.DjangoTemplates',
-            'DIRS': [
-                'D:/Stuff/Django_projects/bpbn_github/bpbn/domainmanager/templates/domainmanager/',
-                'D:/Stuff/Django_projects/bpbn_github/bpbn/domainmanager/templates/domainmanager/forms/',
-                'D:/Stuff/Django_projects/bpbn_github/bpbn/domainmanager/templates/domainmanager/customTags/'
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [
+            os.path.join(BASE_DIR, 'domainmanager/templates/domainmanager'),
+            os.path.join(BASE_DIR, 'domainmanager/templates/domainmanager/forms'),
+            os.path.join(BASE_DIR, 'domainmanager/templates/domainmanager/customTags'),
+        ],
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.debug',
+                'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',
+                'django.contrib.messages.context_processors.messages',
+                'django.template.context_processors.media',
             ],
-            'APP_DIRS': True,
-            'OPTIONS': {
-                'context_processors': [
-                    'django.template.context_processors.debug',
-                    'django.template.context_processors.request',
-                    'django.contrib.auth.context_processors.auth',
-                    'django.contrib.messages.context_processors.messages',
-                    'django.template.context_processors.media',
-                ],
-            },
         },
-    ]
-
-else:
-
-    TEMPLATES = [
-        {
-            'BACKEND': 'django.template.backends.django.DjangoTemplates',
-            'DIRS': [
-                '/home/Maunzinator/bpbn/domainmanager/templates/domainmanager/',
-                '/home/Maunzinator/bpbn/domainmanager/templates/domainmanager/forms/',
-                '/home/Maunzinator/bpbn/domainmanager/templates/domainmanager/customTags/'
-            ],
-            'APP_DIRS': True,
-            'OPTIONS': {
-                'context_processors': [
-                    'django.template.context_processors.debug',
-                    'django.template.context_processors.request',
-                    'django.contrib.auth.context_processors.auth',
-                    'django.contrib.messages.context_processors.messages',
-                    'django.template.context_processors.media',
-                ],
-            },
-        },
-    ]
+    },
+]
 
 WSGI_APPLICATION = 'bpbn.wsgi.application'
 
