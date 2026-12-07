@@ -185,4 +185,8 @@ Track the refactoring here (check off as done).
 - [ ] Convert state-changing GETs to POST
 - [ ] Sanitize rich text, remove `autoescape off`
 - [ ] Update vendored frontend libraries
+- [ ] Genealogy from the database: the pages show a hand-copied 2016 snapshot
+      (`static/js/genealogy_json.js`, inline data in `genealogy2.html`), so admin edits never appear and all
+      domains see the same tree. Render `Genealogy.objects.filter(domain=...)` via `json_script` instead,
+      then delete the copied data, `genealogy2`/`genealogy_bak` and the `cleanup` export in `importGenealogy.py`.
 - [ ] New features: _TBD_
