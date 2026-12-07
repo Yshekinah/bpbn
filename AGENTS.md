@@ -34,7 +34,7 @@ Work in small, reviewable steps. Each step should leave the app runnable and the
 | Django | 6.1 (upgraded from 1.10.3; routes still use `re_path()` regexes) |
 | Other deps | django-model-utils 5 (`Choices`), django-tinymce 5 (bundled TinyMCE 7), django-lineage 0.2, Pillow, coverage (see `requirements.txt`) |
 | DB | SQLite `db.sqlite3` (no longer tracked, but still in git history) |
-| Frontend | Server-rendered Django templates, Bootstrap 3, jQuery 3.1, Parsley, TinyMCE, JIT/GoJS; JS libs are vendored in `domainmanager/static/` |
+| Frontend | Server-rendered Django templates, Bootstrap 3, jQuery 3.1, Parsley, JIT/GoJS vendored in `domainmanager/static/`; TinyMCE 7 comes from django-tinymce |
 | Hosting | PythonAnywhere (`maunzinator.pythonanywhere.com`) |
 | Tests | Almost none: `domainmanager/tests/test_models.py` (one fixture-based test) |
 
@@ -129,7 +129,7 @@ Fix these as part of goal 2. Add a regression test for each fix.
 - `{% autoescape off %}` around user/GM-supplied HTML (TinyMCE fields) in charactersheet, basket,
   visions, SchreckNet and news templates → stored XSS. Sanitize on save (e.g. `nh3`/`bleach`) and
   render with `|safe` only for sanitized fields.
-- Vendored, outdated JS (jQuery 3.1.0, Bootstrap 3, TinyMCE 4) has known CVEs.
+- Vendored, outdated JS (jQuery 3.1.0, Bootstrap 3) has known CVEs (the old TinyMCE 4 copy was removed).
 
 ## Conventions for the refactoring
 

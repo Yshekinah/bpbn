@@ -46,7 +46,7 @@ domainmanager/             The application
   logic/                   Helpers: characterTools.py (XP, properties, creation), adminTools.py (domain/permission lookups)
   templatetags/customTags.py  Inclusion tags used by the templates
   templates/domainmanager/ Page templates, forms/ and customTags/ partials
-  static/                  CSS, JS, fonts, images (incl. TinyMCE)
+  static/                  CSS, JS, fonts, images (vendored libraries)
   fixtures/dump.json       Data dump used by the tests and for seeding a database
   management/commands/importGenealogy.py  Import/cleanup of the genealogy from CSV
   upload/                  MEDIA_ROOT for user uploads
