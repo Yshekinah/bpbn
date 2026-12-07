@@ -36,7 +36,7 @@ Work in small, reviewable steps. Each step should leave the app runnable and the
 | DB | SQLite `db.sqlite3` (no longer tracked, but still in git history) |
 | Frontend | Server-rendered Django templates, Bootstrap 3, jQuery 3.1, Parsley, JIT/GoJS vendored in `domainmanager/static/`; TinyMCE 7 comes from django-tinymce |
 | Hosting | PythonAnywhere (`maunzinator.pythonanywhere.com`) |
-| Tests | Almost none: `domainmanager/tests/test_models.py` (one fixture-based test) |
+| Tests | Few: `tests/test_models.py` (fixture check), `tests/test_pages.py` (smoke test: main pages render) |
 
 ## Repository layout
 
