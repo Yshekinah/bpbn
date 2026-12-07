@@ -159,7 +159,7 @@ MEDIA_ROOT = os.path.join(BASE_DIR, "domainmanager/upload")
 
 LOGIN_URL = '/admin/login/'
 
-# Uses the TinyMCE 7 bundled with django-tinymce (the vendored TinyMCE 4 in static/js/tinymce is no longer used).
+# Uses the TinyMCE 7 bundled with django-tinymce.
 # spellchecker and paste plugins were removed in TinyMCE 6 (paste is built in, spellcheck is the browser's).
 TINYMCE_DEFAULT_CONFIG = {
     'license_key': 'gpl',
