@@ -2,6 +2,7 @@ from datetime import date
 from unittest import mock
 
 from django.contrib.auth.models import User
+from django.contrib.staticfiles import finders
 from django.test import Client, SimpleTestCase, TestCase
 
 from domainmanager.logic import characterTools
@@ -218,3 +219,14 @@ class RichTextXssTest(FixtureTestCase):
         html = self.client.get('/domainmanager/charactersheet/1').content.decode()
         self.assertNotIn("');alert(1);('", html)  # HTML-decoded quotes would end the JS string
         self.assertNotIn('onerror', html)
+
+
+class FrontendLibrariesTest(FixtureTestCase):
+
+    def test_pages_load_only_local_patched_libraries(self):
+        self.login(1)
+        html = self.client.get('/domainmanager/').content.decode()
+        self.assertIn('/static/js/jquery-3.8.0.min.js', html)
+        self.assertNotRegex(html, r'<(script|link)[^>]+(src|href)="https?://')  # no third-party code or CSS
+        with open(finders.find('js/bootstrap.min.js'), encoding='utf-8') as f:
+            self.assertIn('Bootstrap v3.4.1', f.read(200))
