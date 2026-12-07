@@ -8,6 +8,7 @@ from django.db.models import Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.shortcuts import redirect
+from django.views.decorators.http import require_POST
 
 from .forms import *
 from .logic import adminTools, characterTools
@@ -260,21 +261,26 @@ def characterboon_create(request, character_id):
 
 
 @login_required()
+@require_POST
 def characterboon_validation(request, boon_id, hash, answer):
     boon = get_object_or_404(Boon, pk=boon_id)
-    returnToPersonId = 0
+    answer = int(answer)
 
-    if boon.hash_slave == hash:
+    # The slave accepts or declines the boon, the master marks it as resolved.
+    # The hash says which side answers; that side's character must belong to the user.
+    if hash == boon.hash_slave and answer in (Boon.STATUS.accepted, Boon.STATUS.declined):
+        character = boon.slave
         boon.approvedbyslave = answer
-        returnToPersonId = boon.slave.pk
-
-    if boon.hash_master == hash:
+    elif boon.master and hash == boon.hash_master and answer == Boon.STATUS.resolved:
+        character = boon.master
         boon.approvedbymaster = answer
-        returnToPersonId = boon.master.pk
+    else:
+        raise Http404
 
+    checkOwnsCharacter(request.user, character.pk)
     boon.save()
 
-    return redirect('domainmanager:characterboons', returnToPersonId)
+    return redirect('domainmanager:characterboons', character.pk)
 
 
 @login_required()
@@ -324,6 +330,7 @@ def charactershopping(request, character_id):
 
 
 @login_required()
+@require_POST
 @hasCharacter
 def charactershopping_cancel(request, character_id, item_id):
     item = get_object_or_404(CharacterShopping, pk=item_id, character_id=character_id)
@@ -346,6 +353,7 @@ def characterbasket(request, character_id):
 
 
 @login_required()
+@require_POST
 def lvlup(request, characterproperty_id):
     characterProperty = get_object_or_404(CharacterProperty, pk=characterproperty_id)
     character_id = characterProperty.character.pk
@@ -360,6 +368,7 @@ def lvlup(request, characterproperty_id):
 
 
 @login_required()
+@require_POST
 def advancedlvlup(request, characterproperty_id, action):
     if action not in ('raise', 'lower'):
         raise Http404
@@ -440,6 +449,7 @@ def advancedlvlup(request, characterproperty_id, action):
 
 
 @login_required()
+@require_POST
 @hasCharacter
 def setfinish(request, character_id):
     character = get_object_or_404(Character, pk=character_id)
@@ -449,6 +459,7 @@ def setfinish(request, character_id):
 
 
 @login_required()
+@require_POST
 @hasCharacter
 def setlevelup(request, character_id, action):
     character = get_object_or_404(Character, pk=character_id)
@@ -461,6 +472,7 @@ def setlevelup(request, character_id, action):
 
 
 @login_required()
+@require_POST
 @hasCharacter
 def setquickedit(request, character_id, action):
     character = get_object_or_404(Character, pk=character_id)
@@ -598,41 +610,44 @@ def adminbasket(request):
 
 
 @login_required()
+@require_POST
 @staff_member_required
 def adminshopping_validation(request, property_id, hash, answer):
     property = getObjectInGmDomain(request.user, CharacterShopping, property_id, 'character__domain')
+    answer = int(answer)
 
-    if property.hash_gm == hash:
-        if int(answer) == property.STATUS.accepted:
-            property.approvedbygm = property.STATUS.accepted
-            property.save()
+    if hash != property.hash_gm or answer not in (property.STATUS.accepted, property.STATUS.declined):
+        raise Http404
 
+    # Decide only once: accepting again would add the property and charge the XP a second time.
+    if property.approvedbygm == property.STATUS.waiting:
+        property.approvedbygm = answer
+        property.save()
+
+        if answer == property.STATUS.accepted:
             # create a characterproperty and XP payment
             characterTools.addPropertytoCharacter(property, property.character)
-
-        else:
-            property.approvedbygm = property.STATUS.declined
-            property.save()
 
     return redirect('domainmanager:adminbasket')
 
 
 @login_required()
+@require_POST
 @staff_member_required
 def adminboon_validation(request, boon_id, hash, answer):
     boon = getObjectInGmDomain(request.user, Boon, boon_id, 'slave__domain')
+    answer = int(answer)
 
-    if boon.hash_gm == hash:
-        if answer == str(boon.STATUS.accepted):
-            boon.approvedbygm = boon.STATUS.accepted
-        else:
-            boon.approvedbygm = boon.STATUS.declined
+    if hash != boon.hash_gm or answer not in (boon.STATUS.accepted, boon.STATUS.declined):
+        raise Http404
 
+    boon.approvedbygm = answer
     boon.save()
 
     return redirect('domainmanager:adminboons')
 
 
+@require_POST
 def logout(request):
     auth_logout(request)
     return redirect('domainmanager:index')

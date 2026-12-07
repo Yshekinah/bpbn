@@ -2,10 +2,11 @@ from datetime import date
 from unittest import mock
 
 from django.contrib.auth.models import User
-from django.test import SimpleTestCase, TestCase
+from django.test import Client, SimpleTestCase, TestCase
 
 from domainmanager.logic import characterTools
-from domainmanager.models import Action, Boon, CharacterCreation, CharacterProperty, CharacterShopping, Downtime
+from domainmanager.models import (Action, Boon, Character, CharacterCreation, CharacterProperty, CharacterShopping,
+                                  Downtime, Xpspent)
 
 
 class RandomStringTest(SimpleTestCase):
@@ -104,3 +105,81 @@ class GmDomainTest(FixtureTestCase):
         self.assertEqual(self.approve(), (302, 302))
         self.assertEqual(self.item.approvedbygm, CharacterShopping.STATUS.accepted)
         self.assertEqual(self.boon.approvedbygm, Boon.STATUS.accepted)
+
+
+class PostOnlyTest(FixtureTestCase):
+    """State-changing URLs refuse GET (no change) and are protected by CSRF."""
+
+    def setUp(self):
+        self.login(1)
+
+    def test_get_is_refused(self):
+        for url in ['/domainmanager/setfinish/1', '/domainmanager/setlevelup/1/yes', '/domainmanager/setquickedit/1/yes',
+                    '/domainmanager/lvlup/1', '/domainmanager/advancedlvlup/1/raise', '/domainmanager/logout',
+                    '/domainmanager/charactershopping/1/1/cancel', f'/domainmanager/characterboon_validation/53/{"x" * 20}/4',
+                    f'/domainmanager/adminshopping_validation/1/{"x" * 20}/2', f'/domainmanager/adminboon_validation/53/{"x" * 20}/2']:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertFalse(Character.objects.get(pk=1).levelup)
+
+    def test_post_without_csrf_token_is_refused(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(User.objects.get(pk=1))
+        self.assertEqual(client.post('/domainmanager/setlevelup/1/yes').status_code, 403)
+        self.assertFalse(Character.objects.get(pk=1).levelup)
+
+    def test_pages_carry_the_post_helper_with_a_csrf_token(self):
+        CharacterCreation.objects.create(character_id=1)
+        html = self.client.get('/domainmanager/charactersheet/1').content.decode()
+        self.assertIn('function postTo(url)', html)
+        self.assertRegex(html, r"token\.value = '[A-Za-z0-9]{32,}';")
+        self.assertIn('postTo("/domainmanager/setlevelup/1/yes")', html)
+
+
+class BoonValidationTest(FixtureTestCase):
+    """Boon from master character 48 (user 1) to slave character 2 (user 2)."""
+
+    def setUp(self):
+        self.boon = Boon.objects.create(master_id=48, slave_id=2, category_id=1, hash_slave='s' * 20, hash_master='m' * 20)
+
+    def answer(self, hash, answer):
+        response = self.client.post(f'/domainmanager/characterboon_validation/{self.boon.pk}/{hash}/{answer}')
+        self.boon.refresh_from_db()
+        return response.status_code
+
+    def test_slave_can_accept(self):
+        self.login(2)
+        self.assertEqual(self.answer('s' * 20, Boon.STATUS.accepted), 302)
+        self.assertEqual(self.boon.approvedbyslave, Boon.STATUS.accepted)
+
+    def test_hash_alone_is_not_enough(self):
+        self.login(1)  # owns the master, not the slave
+        self.assertEqual(self.answer('s' * 20, Boon.STATUS.accepted), 404)
+        self.assertEqual(self.boon.approvedbyslave, Boon.STATUS.waiting)
+
+    def test_wrong_hash_or_answer_changes_nothing(self):
+        self.login(2)
+        self.assertEqual(self.answer('w' * 20, Boon.STATUS.accepted), 404)
+        self.assertEqual(self.answer('s' * 20, 99), 404)
+        self.assertEqual(self.answer('s' * 20, Boon.STATUS.resolved), 404)  # only the master resolves
+        self.assertEqual(self.boon.approvedbyslave, Boon.STATUS.waiting)
+
+
+class ShoppingValidationTest(FixtureTestCase):
+
+    def test_purchase_is_charged_only_once(self):
+        self.login(3, staff=True)  # Budapest staff
+        item = CharacterShopping.objects.create(character_id=1, property_id=48, hash_gm='h' * 20)
+        url = f'/domainmanager/adminshopping_validation/{item.pk}/{"h" * 20}/{CharacterShopping.STATUS.accepted}'
+        self.client.post(url)
+        spent = Xpspent.objects.filter(character_id=1).count()
+        self.client.post(url)
+        self.assertEqual(Xpspent.objects.filter(character_id=1).count(), spent)
+        self.assertEqual(CharacterProperty.objects.filter(character_id=1, property_id=48).count(), 1)
+
+    def test_invalid_answer_is_refused(self):
+        self.login(3, staff=True)
+        item = CharacterShopping.objects.create(character_id=1, property_id=48, hash_gm='h' * 20)
+        self.assertEqual(self.client.post(f'/domainmanager/adminshopping_validation/{item.pk}/{"h" * 20}/5').status_code, 404)
+        item.refresh_from_db()
+        self.assertEqual(item.approvedbygm, CharacterShopping.STATUS.waiting)

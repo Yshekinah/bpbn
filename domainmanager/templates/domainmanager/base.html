@@ -128,7 +128,7 @@
                                 <a href="#">Charactersheet: {{ request.session.active_character_name|default:"No character selected" }}</a>
                             {% endif %}
                         </li>
-                        <li align="right"><a href="{% url 'domainmanager:logout' %}"><span class="glyphicon glyphicon-off"></span> Logout</a></li>
+                        <li align="right"><a href="{% url 'domainmanager:logout' %}" data-post><span class="glyphicon glyphicon-off"></span> Logout</a></li>
                     </ul>
                 </div>
             </div>
@@ -177,6 +177,30 @@
     </nav>
 {% endblock %}
 
+<script>
+    // Actions that change data must be POSTed with the CSRF token, never followed as GET links.
+    // Use postTo(url) in scripts, or mark a link with data-post.
+    function postTo(url) {
+        var form = document.createElement('form');
+        form.method = 'post';
+        form.action = url;
+        var token = document.createElement('input');
+        token.type = 'hidden';
+        token.name = 'csrfmiddlewaretoken';
+        token.value = '{{ csrf_token }}';
+        form.appendChild(token);
+        document.body.appendChild(form);
+        form.submit();
+    }
+
+    document.addEventListener('click', function (event) {
+        var link = event.target.closest('a[data-post]');
+        if (link) {
+            event.preventDefault();
+            postTo(link.href);
+        }
+    });
+</script>
 
 </body>
 </html>

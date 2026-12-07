@@ -31,8 +31,8 @@
             </td>
             <td>
                 {% if item.approvedbygm == item.STATUS.waiting %}
-                    <a href="{% url 'domainmanager:adminshopping_validation' item.id item.hash_gm item.STATUS.accepted %}">{% renderButton 1 %}</a>
-                    <a href="{% url 'domainmanager:adminshopping_validation' item.id item.hash_gm item.STATUS.declined %}">{% renderButton 2 %}</a>
+                    <a href="{% url 'domainmanager:adminshopping_validation' item.id item.hash_gm item.STATUS.accepted %}" data-post>{% renderButton 1 %}</a>
+                    <a href="{% url 'domainmanager:adminshopping_validation' item.id item.hash_gm item.STATUS.declined %}" data-post>{% renderButton 2 %}</a>
                 {% else %}
                     {{ item.STATUS|getValue:item.approvedbygm }}
                 {% endif %}

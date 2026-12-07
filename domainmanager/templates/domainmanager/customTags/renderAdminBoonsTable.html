@@ -24,8 +24,8 @@
 
             <td>
                 {% if currentBoon.approvedbygm == currentBoon.STATUS.waiting and currentBoon.approvedbyslave != currentBoon.STATUS.declined %}
-                    <a href="{% url 'domainmanager:adminboon_validation' currentBoon.id currentBoon.hash_gm currentBoon.STATUS.accepted %}">{% renderButton 1 %}</a>
-                    <a href="{% url 'domainmanager:adminboon_validation' currentBoon.id currentBoon.hash_gm currentBoon.STATUS.declined %}">{% renderButton 2 %}</a>
+                    <a href="{% url 'domainmanager:adminboon_validation' currentBoon.id currentBoon.hash_gm currentBoon.STATUS.accepted %}" data-post>{% renderButton 1 %}</a>
+                    <a href="{% url 'domainmanager:adminboon_validation' currentBoon.id currentBoon.hash_gm currentBoon.STATUS.declined %}" data-post>{% renderButton 2 %}</a>
                 {% else %}
                     {{ currentBoon.STATUS|getValue:currentBoon.approvedbygm }}
                 {% endif %}

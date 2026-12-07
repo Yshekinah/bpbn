@@ -65,7 +65,7 @@
                             <td>{{ row.STATUS|getValue:row.approvedbygm }}</td>
                             <td>{{ row.STATUS|getValue:row.approvedbyslave }}</td>
                             {% if row.approvedbymaster == row.STATUS.waiting and row.approvedbyslave == row.STATUS.accepted and row.approvedbygm == row.STATUS.accepted %}
-                                <td><a href="{% url 'domainmanager:characterboon_validation' row.id row.hash_master row.STATUS.resolved %}">
+                                <td><a href="{% url 'domainmanager:characterboon_validation' row.id row.hash_master row.STATUS.resolved %}" data-post>
                                     {% renderButton 3 %}
                                 </a></td>
                             {% else %}
@@ -106,8 +106,8 @@
                             <td>{{ row.STATUS|getValue:row.approvedbygm }}</td>
                             <td>
                                 {% if row.approvedbyslave == row.STATUS.waiting %}
-                                    <a href="{% url 'domainmanager:characterboon_validation' row.id row.hash_slave row.STATUS.accepted %}">{% renderButton 1 %}</a>
-                                    <a href="{% url 'domainmanager:characterboon_validation' row.id row.hash_slave row.STATUS.declined %}">{% renderButton 2 %}</a>
+                                    <a href="{% url 'domainmanager:characterboon_validation' row.id row.hash_slave row.STATUS.accepted %}" data-post>{% renderButton 1 %}</a>
+                                    <a href="{% url 'domainmanager:characterboon_validation' row.id row.hash_slave row.STATUS.declined %}" data-post>{% renderButton 2 %}</a>
                                 {% else %}
                                     {{ row.STATUS|getValue:row.approvedbyslave }}
                                 {% endif %}

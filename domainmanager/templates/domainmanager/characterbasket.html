@@ -76,7 +76,7 @@
                             <td>{{ row.STATUS|getValue:row.approvedbygm }}</td>
                             <td>
                                 {% if row.approvedbygm == row.STATUS.waiting %}
-                                    <a href="{% url 'domainmanager:charactershopping_cancel' character.pk row.pk %}">
+                                    <a href="{% url 'domainmanager:charactershopping_cancel' character.pk row.pk %}" data-post>
                                         {% renderButton 2 'Cancel' %}
                                     </a>
                                 {% else %}-{% endif %}</td>

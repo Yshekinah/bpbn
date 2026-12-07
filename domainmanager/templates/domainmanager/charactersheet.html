@@ -326,7 +326,7 @@
 
                 if ($('#quick-edit').is(':checked')) {
                     {% comment %}window.location.href = "http://{{ request.get_host }}/domainmanager/lvlup/" + propId;{% endcomment %}
-                    window.location.href = "{% url 'domainmanager:lvlup' characterproperty_id='12345' %}".replace('12345', propId);
+                    postTo("{% url 'domainmanager:lvlup' characterproperty_id='12345' %}".replace('12345', propId));
                 } else {
                     BootstrapDialog.show({
                         message: 'Do you really want to raise ' + propName + " to " + (propValue + 1) + "?\n" + 'This will cost ' + xpCost + ' XP',
@@ -334,7 +334,7 @@
                             label: 'Ok',
                             cssClass: 'btn-primary',
                             action: function () {
-                                window.location.href = "{% url 'domainmanager:lvlup' characterproperty_id='12345' %}".replace('12345', propId);
+                                postTo("{% url 'domainmanager:lvlup' characterproperty_id='12345' %}".replace('12345', propId));
                             }
                         }, {
                             icon: 'glyphicon glyphicon-ban-circle',
@@ -378,7 +378,7 @@
                                 label: 'Ok',
                                 cssClass: 'btn-primary',
                                 action: function () {
-                                    window.location.href = "{% url 'domainmanager:setfinish' character.pk %}";
+                                    postTo("{% url 'domainmanager:setfinish' character.pk %}");
                                 }
                             }, {
                                 icon: 'glyphicon glyphicon-ban-circle',
@@ -399,9 +399,9 @@
                 console.log("setlevelup");
                 value = $('#level-up').is(':checked');
                 if (value == true) {
-                    window.location.href = "{% url 'domainmanager:setlevelup' character.pk 'yes' %}";
+                    postTo("{% url 'domainmanager:setlevelup' character.pk 'yes' %}");
                 } else {
-                    window.location.href = "{% url 'domainmanager:setlevelup' character.pk 'no' %}";
+                    postTo("{% url 'domainmanager:setlevelup' character.pk 'no' %}");
                 }
             }
 
@@ -409,9 +409,9 @@
                 console.log("setquickedit");
                 value = $('#quick-edit').is(':checked');
                 if (value == true) {
-                    window.location.href = "{% url 'domainmanager:setquickedit' character.pk 'yes' %}";
+                    postTo("{% url 'domainmanager:setquickedit' character.pk 'yes' %}");
                 } else {
-                    window.location.href = "{% url 'domainmanager:setquickedit' character.pk 'no' %}";
+                    postTo("{% url 'domainmanager:setquickedit' character.pk 'no' %}");
                 }
             }
 
