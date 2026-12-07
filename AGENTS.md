@@ -16,7 +16,8 @@ of a **World of Darkness: Vampire** LARP chronicle. Its core is a **character ge
 - Genealogy (sire tree) with a CSV import command
 - News, players list, GM admin views
 
-The code was written around 2016–2018 and has not been maintained since. It is now being refactored.
+The code was written around 2016–2018 and was not maintained until the refactoring started in
+December 2026. Goal 1 (dependencies) is done; goal 2 (security) is next.
 
 ## Refactoring goals (in priority order)
 
@@ -33,10 +34,10 @@ Work in small, reviewable steps. Each step should leave the app runnable and the
 | Python | 3.12+ (required by Django 6.1); originally 3.4 / 3.5 |
 | Django | 6.1 (upgraded from 1.10.3; routes still use `re_path()` regexes) |
 | Other deps | django-model-utils 5 (`Choices`), django-tinymce 5 (bundled TinyMCE 7), django-lineage 0.2, Pillow, coverage (see `requirements.txt`) |
-| DB | SQLite `db.sqlite3` (no longer tracked, but still in git history) |
+| DB | SQLite `db.sqlite3`, ignored by git (older copies are still in git history) |
 | Frontend | Server-rendered Django templates, Bootstrap 3, jQuery 3.1, Parsley, JIT/GoJS vendored in `domainmanager/static/`; TinyMCE 7 comes from django-tinymce |
-| Hosting | PythonAnywhere (`maunzinator.pythonanywhere.com`) |
-| Tests | Few: `tests/test_models.py` (fixture check), `tests/test_pages.py` (smoke test: main pages render) |
+| Hosting | PythonAnywhere (`maunzinator.pythonanywhere.com`); still runs the old Django 1.10 code until it is redeployed (steps in `README.md`, *Upgrading the PythonAnywhere instance*) |
+| Tests | Few: `tests/test_models.py` (fixture check), `tests/test_pages.py` (smoke test: main pages render). `python manage.py check` is clean |
 
 ## Repository layout
 
@@ -47,7 +48,7 @@ domainmanager/                The only app
                               CharacterCreation, CharacterShopping, Boon, Xpearned/Xpspent, Action,
                               Downtime, Secret, Vision, SchreckNet, News, Genealogy, ...
   views.py         (~640 loc) Function-based views, player area + GM "ADMINAREA" section
-  urls.py                     Regex routes, namespace "domainmanager", mounted at /domainmanager/
+  urls.py                     re_path() regex routes (some unanchored), namespace "domainmanager", mounted at /domainmanager/
   admin.py        (~1080 loc) Django admin config (GMs maintain master data here)
   forms.py                    ModelForms
   logic/characterTools.py     Character creation, XP calculation, property helpers
@@ -55,9 +56,11 @@ domainmanager/                The only app
   templatetags/customTags.py  Inclusion tags (loaded as "customTags/<name>.html")
   templates/domainmanager/    Pages, forms/, customTags/
   static/                     CSS/JS/fonts/images (vendored libraries)
-  fixtures/dump.json          Data dump used by tests
+  fixtures/dump.json          2016 data dump used by tests (adjusted to current models, placeholder users;
+                              has no CharacterCreation rows, tests create them)
+  tests/                      test_models.py, test_pages.py
   management/commands/importGenealogy.py
-  migrations/                 Existing migrations, do not rewrite history casually (see below)
+  migrations/                 0001–0170, do not edit (see below)
   upload/                     MEDIA_ROOT; master-data logos are tracked, player uploads (action/, character/) are not
 compile.bat, dump.cmd         Windows helpers with hard-coded D:\ paths
 ```
@@ -67,7 +70,8 @@ compile.bat, dump.cmd         Windows helpers with hard-coded D:\ paths
 - **Person**: 1:1 with Django `User`; belongs to a **Domain**. Each user needs a Person to use the app.
 - **Domain**: a game location, with a `gm` and a `substitute` (both Persons) and feature toggles
   (`schrecknetmessages`, `visions`).
-- **Character**: owned by a player (`player` → User) in a Domain; has a **Clan**.
+- **Character**: owned by a player (`player` → Person, whose primary key is the User id) in a Domain;
+  has a **Clan**.
 - **Property / PropertyType / ClanProperty / CharacterProperty**: attributes, abilities, disciplines,
   rituals, etc. with values; clans define which properties are in-clan or initial.
 - **CharacterCreation**: tracks the in-progress creation state ("advanced level up", quick edit,
@@ -81,14 +85,19 @@ compile.bat, dump.cmd         Windows helpers with hard-coded D:\ paths
 ## Running locally
 
 ```bash
-python -m venv venv && venv\Scripts\activate
+python -m venv venv && venv\Scripts\activate   # Python 3.12+
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py loaddata dump.json      # optional sample data
+python manage.py loaddata dump.json      # optional sample data, only into an EMPTY database
 python manage.py createsuperuser
 python manage.py runserver               # http://127.0.0.1:8000/domainmanager/
 python manage.py test domainmanager
+coverage run manage.py test domainmanager && coverage report
 ```
+
+`dump.json` contains users with ids 1–8; loading it into a database with real users overwrites them.
+To work with real data, copy a backup of the live database to `db.sqlite3` and run `migrate` on the copy.
+`*.sqlite3` files are ignored by git and must never be committed.
 
 **Gotcha:** inclusion tags load templates as `customTags/<name>.html`, which resolves only through
 the `BASE_DIR`-relative `TEMPLATES['DIRS']` in `bpbn/settings.py`. `compile.bat`, `dump.cmd` and
@@ -105,10 +114,12 @@ Fix these as part of goal 2. Add a regression test for each fix.
 - `SECRET_KEY` hard-coded in `settings.py`; a commented-out PostgreSQL password and host are committed.
   Both are in git history and must be considered leaked: rotate them, load secrets from the environment.
 - `DEBUG = True` hard-coded; no production settings split; no `STATIC_ROOT`.
-- `db.sqlite3`, `__pycache__/*.pyc`, `.idea/` and user uploads in `domainmanager/upload/` are tracked
-  in git. The DB and uploads may contain personal data (names, dates of birth).
-- Deprecated `SessionAuthenticationMiddleware`; missing modern security settings
-  (`SECURE_*`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, HSTS).
+- Git **history** still contains personal data: `db.sqlite3`, `backup.sqlite3`, `db - Kopie.sqlite3`,
+  `export.sql`, `accounts.xlsx` and player uploads. They are no longer tracked, but only a history
+  rewrite (e.g. `git filter-repo` + force-push) removes them. Ask before doing this.
+- `fixtures/dump.json` is a dump of the 2016 database and may contain real player data (persons,
+  dates of birth); replace it with made-up data.
+- Missing modern security settings (`SECURE_*`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, HSTS).
 
 **Access control (IDOR)**
 - `characteraction_edit`: no ownership check, so any logged-in user can edit any action by ID.
@@ -138,8 +149,11 @@ Fix these as part of goal 2. Add a regression test for each fix.
   (especially for `logic/characterTools.py` XP rules and character creation) before refactoring them.
 - **Future Django upgrades:** run `migrate` on a copy of the live database and the tests, and fix
   deprecation warnings (`python -Wd manage.py test`) before raising the pinned version.
-- **Migrations:** never edit applied migrations. If squashing or resetting is considered, ask first;
-  production data on PythonAnywhere must survive.
+- **Migrations:** never edit applied migrations (the one approved exception is `0025`, see above).
+  If squashing or resetting is considered, ask first; production data on PythonAnywhere must survive.
+  Test new migrations on a copy of the live database and on an empty one (`manage.py test` does the latter).
+- **Git workflow:** the main branch is `master`. Work on a short-lived branch, commit one concern per
+  commit, and fast-forward `master` to it after the user's OK; push only when asked.
 - **Data compatibility:** keep integer choice values and table names stable unless a migration
   explicitly converts the data.
 - Keep the app server-rendered unless a change in architecture is explicitly agreed.
@@ -176,15 +190,20 @@ Django's `IntegerChoices` with the same stored integers.
 Track the refactoring here (check off as done).
 
 - [ ] Make template paths and helper scripts location-independent (templates done; scripts open)
-- [x] Untrack `db.sqlite3`, `.pyc`, `.idea/`, uploads; extend `.gitignore` (history not yet rewritten)
+- [x] Untrack `db.sqlite3`, `.pyc`, `.idea/`, uploads; extend `.gitignore`
+- [ ] Decide whether to rewrite git history to remove personal data (see *Known security issues*)
+- [ ] Redeploy PythonAnywhere with Python 3.12+ (back up `db.sqlite3` and `upload/` first)
 - [ ] Move secrets/DEBUG to environment variables; rotate leaked secrets
-- [ ] Characterization tests for character creation, XP, boons, shopping
+- [ ] Replace `fixtures/dump.json` with a small made-up fixture
+- [ ] Characterization tests for character creation, XP, boons, shopping (a page smoke test exists)
 - [x] Upgrade Python + Django (Python 3.12+, Django 6.1)
 - [x] Update remaining dependencies (model-utils, tinymce, Pillow; unused grappelli, pytz, psycopg2, virtualenv removed)
 - [ ] Fix IDOR/access-control issues
 - [ ] Convert state-changing GETs to POST
 - [ ] Sanitize rich text, remove `autoescape off`
-- [ ] Update vendored frontend libraries
+- [ ] Update vendored frontend libraries (TinyMCE done; delete unused `jit-yc.js`, `npm.js`,
+      `bootstrap.js`, non-minified Bootstrap CSS, `css/jit/*`)
+- [ ] Routes: `re_path()` → `path()` (fix the unanchored patterns, e.g. `characterbasket/...`)
 - [ ] Genealogy from the database: the pages show a hand-copied 2016 snapshot
       (`static/js/genealogy_json.js`, inline data in `genealogy2.html`), so admin edits never appear and all
       domains see the same tree. Render `Genealogy.objects.filter(domain=...)` via `json_script` instead,
