@@ -17,12 +17,12 @@ of a **World of Darkness: Vampire** LARP chronicle. Its core is a **character ge
 - News, players list, GM admin views
 
 The code was written around 2016–2018 and was not maintained until the refactoring started in
-December 2026. Goal 1 (dependencies) is done; goal 2 (security) is next.
+December 2026. Goal 1 (dependencies) and the code part of goal 2 (security) are done.
 
 ## Refactoring goals (in priority order)
 
 1. **Update dependencies**: Python 3.4/3.5 + Django 1.10 → current Python + newest Django (done: Python 3.12+, Django 6.1).
-2. **Fix security problems**: see *Known security issues* below.
+2. **Fix security problems**: see *Security* below (code fixes done; server-side steps open).
 3. **Add new features**: only after 1 and 2 are done and covered by tests.
 
 Work in small, reviewable steps. Each step should leave the app runnable and the tests passing.
@@ -90,7 +90,7 @@ pip install -r requirements.txt
 python manage.py migrate
 python manage.py loaddata dump.json      # optional sample data, only into an EMPTY database
 python manage.py createsuperuser
-python manage.py runserver               # http://127.0.0.1:8000/domainmanager/
+DJANGO_DEBUG=1 python manage.py runserver   # http://127.0.0.1:8000/domainmanager/ (PowerShell: $env:DJANGO_DEBUG="1")
 python manage.py test domainmanager
 coverage run manage.py test domainmanager && coverage report
 ```
@@ -106,41 +106,33 @@ the `BASE_DIR`-relative `TEMPLATES['DIRS']` in `bpbn/settings.py`. `compile.bat`
 **Migrations on a fresh database:** `0025_auto_20160525_2157` was changed (with approval) so that all
 migrations run on an empty SQLite database with current Django. Existing databases are unaffected.
 
-## Known security issues
+## Security
 
-Fix these as part of goal 2. Add a regression test for each fix.
+Fixed in the code (December 2026, each with a regression test in `domainmanager/tests/`):
+`SECRET_KEY`/`DEBUG` from the environment, secure cookies + HSTS, ownership checks on all player
+views (404 otherwise), GM approvals limited to the GM's domain, POST + CSRF for every state-changing
+action (`postTo()` / `data-post` in `base.html`), validated hashes and answers, purchases decided
+only once, approval hashes from `secrets`, rich text shown only through the `sanitize` filter (nh3),
+no `{% autoescape off %}`, patched jQuery/Bootstrap/Underscore, no third-party script hosts.
 
-**Configuration / repository**
-- `SECRET_KEY` hard-coded in `settings.py`; a commented-out PostgreSQL password and host are committed.
-  Both are in git history and must be considered leaked: rotate them, load secrets from the environment.
-- `DEBUG = True` hard-coded; no production settings split; no `STATIC_ROOT`.
+**Rules for new code**
+- Views on a character: `@hasCharacter` or `checkOwnsCharacter()`; GM actions: `getObjectInGmDomain()`.
+- Anything that changes data: `@require_POST`; trigger it with `postTo(url)` or `<a ... data-post>`.
+- TinyMCE/HTML fields: render with `|sanitize`, never `|safe` or `autoescape off`. Values inside
+  inline JavaScript: `|escapejs`.
+
+**Still open**
+- **Rotate the leaked secrets on the server:** the old `SECRET_KEY` and a PostgreSQL password
+  (`52.59.228.47`) are in git history. Production needs a new `DJANGO_SECRET_KEY` (see `README.md`).
 - Git **history** still contains personal data: `db.sqlite3`, `backup.sqlite3`, `db - Kopie.sqlite3`,
-  `export.sql`, `accounts.xlsx` and player uploads. They are no longer tracked, but only a history
-  rewrite (e.g. `git filter-repo` + force-push) removes them. Ask before doing this.
+  `export.sql`, `accounts.xlsx` and player uploads. Only a history rewrite (e.g. `git filter-repo` +
+  force-push) removes them. Ask before doing this.
 - `fixtures/dump.json` is a dump of the 2016 database and may contain real player data (persons,
   dates of birth); replace it with made-up data.
-- Missing modern security settings (`SECURE_*`, `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE`, HSTS).
-
-**Access control (IDOR)**
-- `characteraction_edit`: no ownership check, so any logged-in user can edit any action by ID.
-- `charactershopping_cancel`: calls `adminTools.hasCharacter()` but ignores the result, so any user
-  can cancel any character's pending purchase.
-- `lvlup` / `advancedlvlup`: use `.get()` (500 on bad ID instead of 404); verify ownership checks.
-- `hasCharacter` decorator renders the home page instead of returning 403/404.
-- GM views only check `is_staff`, not that the user is GM/substitute of the domain.
-
-**Request handling**
-- Many state-changing actions are plain **GET** links (level up, set finish, boon/shop validation,
-  logout). They bypass CSRF protection. Convert them to POST.
-- Boon/shop validation relies on a hash in the URL; `characterboon_validation` saves the boon
-  even when no hash matches.
-- `answer` from the URL is written to status fields without validation.
-
-**Output**
-- `{% autoescape off %}` around user/GM-supplied HTML (TinyMCE fields) in charactersheet, basket,
-  visions, SchreckNet and news templates → stored XSS. Sanitize on save (e.g. `nh3`/`bleach`) and
-  render with `|safe` only for sanitized fields.
-- Vendored, outdated JS (jQuery 3.1.0, Bootstrap 3) has known CVEs (the old TinyMCE 4 copy was removed).
+- GM pages require `is_staff` + same domain, not `Domain.gm`/`substitute`: the live data has staff
+  users who are neither. Decide whether staff = GM.
+- Player uploads (`upload/*/action/`, `upload/*/character/`) are public under `/upload/` to anyone
+  who knows the file name.
 
 ## Conventions for the refactoring
 
@@ -191,18 +183,18 @@ Track the refactoring here (check off as done).
 
 - [ ] Make template paths and helper scripts location-independent (templates done; scripts open)
 - [x] Untrack `db.sqlite3`, `.pyc`, `.idea/`, uploads; extend `.gitignore`
-- [ ] Decide whether to rewrite git history to remove personal data (see *Known security issues*)
+- [ ] Decide whether to rewrite git history to remove personal data (see *Security*)
 - [ ] Redeploy PythonAnywhere with Python 3.12+ (back up `db.sqlite3` and `upload/` first)
-- [ ] Move secrets/DEBUG to environment variables; rotate leaked secrets
+- [x] Move secrets/DEBUG to environment variables (rotating the key on the server is still open)
 - [ ] Replace `fixtures/dump.json` with a small made-up fixture
 - [ ] Characterization tests for character creation, XP, boons, shopping (a page smoke test exists)
 - [x] Upgrade Python + Django (Python 3.12+, Django 6.1)
 - [x] Update remaining dependencies (model-utils, tinymce, Pillow; unused grappelli, pytz, psycopg2, virtualenv removed)
-- [ ] Fix IDOR/access-control issues
-- [ ] Convert state-changing GETs to POST
-- [ ] Sanitize rich text, remove `autoescape off`
-- [ ] Update vendored frontend libraries (TinyMCE done; delete unused `jit-yc.js`, `npm.js`,
-      `bootstrap.js`, non-minified Bootstrap CSS, `css/jit/*`)
+- [x] Fix IDOR/access-control issues
+- [x] Convert state-changing GETs to POST
+- [x] Sanitize rich text, remove `autoescape off`
+- [x] Update vendored frontend libraries with known CVEs (still unused: `jit-yc.js`, `css/jit/*`)
+- [ ] `players` view crashes for non-staff users (`User.objects.filter(domain=...)`: User has no domain)
 - [ ] Routes: `re_path()` → `path()` (fix the unanchored patterns, e.g. `characterbasket/...`)
 - [ ] Genealogy from the database: the pages show a hand-copied 2016 snapshot
       (`static/js/genealogy_json.js`, inline data in `genealogy2.html`), so admin edits never appear and all
