@@ -37,7 +37,7 @@ Work in small, reviewable steps. Each step should leave the app runnable and the
 | DB | SQLite `db.sqlite3`, ignored by git (older copies are still in git history) |
 | Frontend | Server-rendered Django templates, Bootstrap 3, jQuery 3.1, Parsley, JIT/GoJS vendored in `domainmanager/static/`; TinyMCE 7 comes from django-tinymce |
 | Hosting | PythonAnywhere (`maunzinator.pythonanywhere.com`); still runs the old Django 1.10 code until it is redeployed (steps in `README.md`, *Upgrading the PythonAnywhere instance*) |
-| Tests | Few: `tests/test_models.py` (fixture check), `tests/test_pages.py` (smoke test: main pages render). `python manage.py check` is clean |
+| Tests | `tests/test_pages.py` (smoke test: main pages render), `test_security.py` (security regressions), `test_characterization.py` (character creation, XP, shopping, boons as they behave today). `python manage.py check` is clean |
 
 ## Repository layout
 
@@ -187,7 +187,9 @@ Track the refactoring here (check off as done).
 - [ ] Redeploy PythonAnywhere with Python 3.12+ (back up `db.sqlite3` and `upload/` first)
 - [x] Move secrets/DEBUG to environment variables (rotating the key on the server is still open)
 - [ ] Replace `fixtures/dump.json` with a small made-up fixture
-- [ ] Characterization tests for character creation, XP, boons, shopping (a page smoke test exists)
+- [x] Characterization tests for character creation, XP, boons, shopping (`tests/test_characterization.py`)
+- [ ] Decide on odd behaviour the characterization tests pin down: without advanced creation `finished`
+      is never saved as True; a boon's master can resolve it before slave/GM accepted
 - [x] Upgrade Python + Django (Python 3.12+, Django 6.1)
 - [x] Update remaining dependencies (model-utils, tinymce, Pillow; unused grappelli, pytz, psycopg2, virtualenv removed)
 - [x] Fix IDOR/access-control issues
