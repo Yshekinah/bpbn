@@ -1,27 +1,29 @@
 import csv
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from domainmanager.models import *
 
 
 class Command(BaseCommand):
-    help = "Import and Cleanup of Genealogy"
+    help = "Import (from a CSV file) or delete the genealogy. Imported entries have no character, so they are NPCs shown in all domains."
     COMMAND_IMPORT = "import"
-    COMMAND_CLEANUP = "cleanup"
     COMMAND_DELETE = "delete"
 
-    # Aufruf z.B.: python manage.py importGenealogy import
+    # e.g. python manage.py importGenealogy import --file genealogy.csv
 
     def add_arguments(self, parser):
-        parser.add_argument('command', nargs='+', type=str)
+        parser.add_argument('command', nargs='+', choices=[self.COMMAND_IMPORT, self.COMMAND_DELETE])
+        parser.add_argument('--file', help='CSV file for import')
 
     def handle(self, *args, **options):
 
         for command in options['command']:
             if command == self.COMMAND_IMPORT:
 
-                filename = 'D:\\Stuff\\Django_projects\\bpbn_github\\bpbn\\genealogy.csv'
+                filename = options['file']
+                if not filename:
+                    raise CommandError('import needs --file')
                 # structure
                 # 0 ID; 1 NAME; 2 Sire; 3 Generation at embrace; 4 Current Generation; 5 Clan
 
@@ -70,39 +72,6 @@ class Command(BaseCommand):
 
                         else:
                             print("WRONG: " + row)
-
-            elif command == self.COMMAND_CLEANUP:
-                vampires = Genealogy.objects.all().order_by('pk')
-
-                filename = 'D:\\Stuff\\Django_projects\\bpbn_github\\bpbn\\genealogy_export.json'
-
-                file = open(filename, 'w')
-                file.write('var data=[')
-
-                for vampire in vampires:
-
-                    file.write('\n{\n')
-
-                    file.write('name:' + '\"' + vampire.name.replace('\n', ' ').replace('\"','\'') + '\"' + ',\n')
-
-                    file.write('id:' + '\"' + str(vampire.pk) + '\"')
-
-                    if vampire.sire:
-                        file.write(',\n' + 'sire:' + '\"' + str(vampire.sire.pk) + '\"')
-
-                    if vampire.initial_generation:
-                        file.write(',\n' + 'initial_generation:' + '\"' + str(vampire.initial_generation) + '\"')
-
-                    if vampire.current_generation:
-                        file.write(',\n' + 'current_generation:' + '\"' + str(vampire.current_generation) + '\"')
-
-                    if vampire.clan:
-                        file.write(',\n' + 'clan:' + '\"' + str(vampire.clan.name) + '\"')
-
-                    file.write('\n' + '},')
-
-                file.write('];')
-                file.close()
 
             elif command == self.COMMAND_DELETE:
                 Genealogy.objects.all().delete()

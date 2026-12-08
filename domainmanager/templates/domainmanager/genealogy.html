@@ -10,17 +10,17 @@
     <!-- JIT Library File -->
     <script language="javascript" type="text/javascript" src="{% static 'js/jit.js' %}"></script>
 
-    <!-- data  -->
-    <script language="javascript" type="text/javascript" src="{% static 'js/genealogy_json.js' %}"></script>
+    <script language="javascript" type="text/javascript" src="{% static 'js/genealogy.js' %}"></script>
 {% endblock %}
 
 {% block title %}A vampire genealogy{% endblock %}
 
 {% block content %}
 
+    {{ tree|json_script:"genealogy-data" }}
     <script type="text/javascript">
         $(document).ready(function () {
-            init();
+            init(JSON.parse(document.getElementById('genealogy-data').textContent));
         });
     </script>
 

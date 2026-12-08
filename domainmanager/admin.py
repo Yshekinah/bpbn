@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.db.models import Q
 
 from .models import *
 
@@ -104,7 +105,23 @@ class GenealogyAdmin(admin.ModelAdmin):
     date_hierarchy = 'created'
     empty_value_display = '-empty-'
     list_display = ('name', 'current_generation', 'initial_generation', 'get_sire', 'get_clan')
-    list_filter = (('clan', admin.RelatedOnlyFieldListFilter), 'current_generation', 'initial_generation')
+    list_filter = (('clan', admin.RelatedOnlyFieldListFilter), ('character', admin.EmptyFieldListFilter), 'current_generation',
+                   'initial_generation')
+    # Entries without a character are NPCs shared by all domains; a player character's entry belongs to the character's domain.
+    exclude = ('domain',)
+    raw_id_fields = ('sire',)
+
+    # Staff users see the NPCs and the player characters of their own domain
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        if request.user.is_superuser:
+            return qs
+        return qs.filter(Q(character__isnull=True) | Q(character__domain=request.user.person.domain))
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == 'character' and not request.user.is_superuser:
+            kwargs['queryset'] = Character.objects.filter(domain=request.user.person.domain)
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
     def get_clan(self, obj):
         if obj.clan:

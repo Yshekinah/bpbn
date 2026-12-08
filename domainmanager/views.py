@@ -1,3 +1,4 @@
+from collections import defaultdict
 from functools import wraps
 
 from django.contrib.admin.views.decorators import staff_member_required
@@ -561,14 +562,28 @@ def characterschrecknet(request, character_id):
     return render(request, 'domainmanager/characterschrecknet.html', context)
 
 
+def genealogyTree(domain):
+    """The sire tree as nested dicts for the JIT spacetree: NPCs (no character) are shared by all domains,
+    player characters show only in their own domain."""
+    vampires = list(Genealogy.objects.filter(Q(character__isnull=True) | Q(character__domain=domain)).values('id', 'name', 'sire_id'))
+    ids = {v['id'] for v in vampires}
+    children = defaultdict(list)
+    for v in vampires:
+        # a hidden sire (player character of another domain) makes the vampire a root
+        children[v['sire_id'] if v['sire_id'] in ids else None].append(v)
+
+    # Built from the roots down, so vampires in a sire loop (possible via the admin) are left out instead of looping.
+    def node(v):
+        return {'id': str(v['id']), 'name': v['name'], 'children': [node(c) for c in children[v['id']]]}
+
+    roots = [node(v) for v in children[None]]
+    return roots[0] if len(roots) == 1 else {'id': 'root', 'name': 'Genealogy', 'children': roots}
+
+
 @login_required()
 def genealogy(request):
-    return render(request, 'domainmanager/genealogy.html')
-
-
-@login_required()
-def genealogy2(request):
-    return render(request, 'domainmanager/genealogy2.html')
+    tree = genealogyTree(adminTools.getDomainFromPerson(request.user.id))
+    return render(request, 'domainmanager/genealogy.html', {'tree': tree})
 
 
 #############################################################ADMINAREA#############################################################

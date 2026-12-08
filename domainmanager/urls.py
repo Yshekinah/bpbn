@@ -108,10 +108,6 @@ urlpatterns = [
     re_path(r'^genealogy$', views.genealogy, name='genealogy'),
 
 
-    # View of the genealogy2
-    #  ex: /domainmanager/genealogy
-    re_path(r'^genealogy2$', views.genealogy2, name='genealogy2'),
-
     #############################################################ADMINAREA#############################################################
 
     # Admin view for all boons

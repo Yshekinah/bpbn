@@ -35,7 +35,7 @@ Work in small, reviewable steps. Each step should leave the app runnable and the
 | Django | 6.1 (upgraded from 1.10.3; routes still use `re_path()` regexes) |
 | Other deps | django-model-utils 5 (`Choices`), django-tinymce 5 (bundled TinyMCE 7), django-lineage 0.2, Pillow, coverage (see `requirements.txt`) |
 | DB | SQLite `db.sqlite3`, ignored by git (older copies are still in git history) |
-| Frontend | Server-rendered Django templates, Bootstrap 3, jQuery 3.1, Parsley, JIT/GoJS vendored in `domainmanager/static/`; TinyMCE 7 comes from django-tinymce |
+| Frontend | Server-rendered Django templates, Bootstrap 3, jQuery 3.1, Parsley, JIT (genealogy tree) vendored in `domainmanager/static/`; TinyMCE 7 comes from django-tinymce |
 | Hosting | PythonAnywhere (`maunzinator.pythonanywhere.com`); still runs the old Django 1.10 code until it is redeployed (steps in `README.md`, *Upgrading the PythonAnywhere instance*) |
 | Tests | `tests/test_pages.py` (smoke test: main pages render), `test_security.py` (security regressions), `test_characterization.py` (character creation, XP, shopping, boons as they behave today). `python manage.py check` is clean |
 
@@ -77,6 +77,8 @@ compile.bat, dump.cmd         Windows helpers with hard-coded D:\ paths
 - **CharacterCreation**: tracks the in-progress creation state ("advanced level up", quick edit,
   finish flag).
 - **CharacterShopping**: purchase requests (XP spend) awaiting GM approval.
+- **Genealogy**: the sire tree. Entries **without a character are NPCs, shown in every domain**; an entry linked
+  to a player character (added by a GM in the admin) shows only in that character's domain. `Genealogy.domain` is ignored.
 - **Boon**: favour owed between a *master* and a *slave* character; approved by both sides via
   hashed links, then by the GM.
 - Status fields use `model_utils.Choices` with integer values (e.g. `STATUS.waiting`). Keep the
@@ -100,8 +102,8 @@ To work with real data, copy a backup of the live database to `db.sqlite3` and r
 `*.sqlite3` files are ignored by git and must never be committed.
 
 **Gotcha:** inclusion tags load templates as `customTags/<name>.html`, which resolves only through
-the `BASE_DIR`-relative `TEMPLATES['DIRS']` in `bpbn/settings.py`. `compile.bat`, `dump.cmd` and
-`importGenealogy.py` still contain hard-coded `D:\` paths.
+the `BASE_DIR`-relative `TEMPLATES['DIRS']` in `bpbn/settings.py`. `compile.bat` and `dump.cmd` still
+contain hard-coded `D:\` paths.
 
 **Migrations on a fresh database:** `0025_auto_20160525_2157` was changed (with approval) so that all
 migrations run on an empty SQLite database with current Django. Existing databases are unaffected.
@@ -195,11 +197,10 @@ Track the refactoring here (check off as done).
 - [x] Fix IDOR/access-control issues
 - [x] Convert state-changing GETs to POST
 - [x] Sanitize rich text, remove `autoescape off`
-- [x] Update vendored frontend libraries with known CVEs (still unused: `jit-yc.js`, `css/jit/*`)
+- [x] Update vendored frontend libraries with known CVEs (still unused: `jit-yc.js`)
 - [ ] `players` view crashes for non-staff users (`User.objects.filter(domain=...)`: User has no domain)
 - [ ] Routes: `re_path()` → `path()` (fix the unanchored patterns, e.g. `characterbasket/...`)
-- [ ] Genealogy from the database: the pages show a hand-copied 2016 snapshot
-      (`static/js/genealogy_json.js`, inline data in `genealogy2.html`), so admin edits never appear and all
-      domains see the same tree. Render `Genealogy.objects.filter(domain=...)` via `json_script` instead,
-      then delete the copied data, `genealogy2`/`genealogy_bak` and the `cleanup` export in `importGenealogy.py`.
+- [x] Genealogy from the database (`views.genealogyTree` via `json_script`); the 2016 snapshot, `genealogy2`/`genealogy_bak`,
+      GoJS, lodash/list-to-tree and the `cleanup` export are deleted
+- [ ] `Genealogy.domain` is unused now (the domain comes from the character); drop it with a migration?
 - [ ] New features: _TBD_
