@@ -107,8 +107,7 @@ def random_string(length=20):
 def createInitialXP(character):
     xpearned = Xpearned(value=character.age_category.startingxp, note=str(character.age_category.startingxp) + " given at character creation")
     xpearned.save()
-    xpearned.characters = [character]
-    xpearned.save()
+    xpearned.characters.add(character)
 
 
 # A character bought a property:
