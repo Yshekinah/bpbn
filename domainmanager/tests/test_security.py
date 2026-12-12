@@ -5,11 +5,13 @@ from unittest import mock
 from django.contrib.auth.models import User
 from django.contrib.staticfiles import finders
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db.models import ProtectedError
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 
 from domainmanager.logic import characterTools
 from domainmanager.models import (Action, Boon, Character, CharacterCreation, CharacterProperty, CharacterShopping,
-                                  Downtime, News, SchreckNet, Vision, Xpspent)
+                                  Domain, Downtime, Event, News, Person, Property, SchreckNet, Vision, Xpearned,
+                                  Xpspent)
 
 
 class RandomStringTest(SimpleTestCase):
@@ -273,3 +275,25 @@ class ActionUploadTest(FixtureTestCase):
         self.action.refresh_from_db()
         self.assertTrue(self.action.action.name.endswith('.pdf'))
 
+
+class ProtectedDeleteTest(FixtureTestCase):
+    """Deleting master data must not silently delete domains or XP history."""
+
+    def test_gm_cannot_be_deleted_while_running_a_domain(self):
+        domain = Domain.objects.get(pk=1)
+        with self.assertRaises(ProtectedError):
+            Person.objects.get(pk=domain.gm_id).delete()
+        with self.assertRaises(ProtectedError):
+            Person.objects.get(pk=domain.substitute_id).delete()
+
+    def test_property_with_spent_xp_cannot_be_deleted(self):
+        Xpspent.objects.create(character_id=1, property_id=48, xpcost=3)
+        with self.assertRaises(ProtectedError):
+            Property.objects.get(pk=48).delete()
+
+    def test_event_with_earned_xp_cannot_be_deleted(self):
+        event = Event.objects.filter(domain_id=1).first() or Event.objects.create(
+            name='Game', description='', domain_id=1, start_date=date(2026, 1, 1), end_date=date(2026, 1, 2))
+        Xpearned.objects.create(value=2, event=event).characters.add(1)
+        with self.assertRaises(ProtectedError):
+            event.delete()

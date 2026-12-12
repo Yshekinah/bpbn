@@ -143,8 +143,9 @@ class Domain(models.Model):
     street = models.CharField(max_length=200, blank=True, null=True)
     postcode = models.CharField(max_length=10, blank=True, null=True)
     country = models.ForeignKey(Country, related_name='domain_country', on_delete=models.CASCADE)
-    gm = models.ForeignKey('Person', related_name='gm', on_delete=models.CASCADE)
-    substitute = models.ForeignKey('Person', related_name='substitute', on_delete=models.CASCADE)
+    # PROTECT: deleting the GM's person would otherwise delete the whole domain with all its characters
+    gm = models.ForeignKey('Person', related_name='gm', on_delete=models.PROTECT)
+    substitute = models.ForeignKey('Person', related_name='substitute', on_delete=models.PROTECT)
     schrecknetmessages = models.BooleanField(default=True)
     visions = models.BooleanField(default=True)
     secrets = models.BooleanField(default=True)
@@ -535,7 +536,8 @@ class Xpearned(models.Model):
 
     characters = models.ManyToManyField(Character, blank=False)
     value = models.IntegerField(blank=False, null=False, default=1)
-    event = models.ForeignKey(Event, blank=True, null=True, on_delete=models.CASCADE)
+    # PROTECT: deleting an event or property must not silently change characters' XP
+    event = models.ForeignKey(Event, blank=True, null=True, on_delete=models.PROTECT)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
     note = models.CharField(max_length=250, blank=True, null=True)
@@ -568,7 +570,7 @@ class Xpspent(models.Model):
     oldvalue = models.IntegerField(blank=False, null=False, default=1)
     newvalue = models.IntegerField(blank=False, null=False, default=1)
     xpcost = models.IntegerField(blank=False, null=False, default=1)
-    property = models.ForeignKey(Property, blank=False, default=1, on_delete=models.CASCADE)
+    property = models.ForeignKey(Property, blank=False, default=1, on_delete=models.PROTECT)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
 
