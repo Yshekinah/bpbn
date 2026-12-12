@@ -7,17 +7,26 @@ character sheets, XP, purchases, downtime actions, boons, secrets, visions and S
 ## Features
 
 **For players**
-- Create characters (guided character creation with clan-based properties) and view character sheets
-- Track earned and spent XP; level up properties (disciplines, rituals, ...) via a shopping basket
-- Submit and edit downtime actions until the downtime ends (uploads: PDF, Word, ODT, text, JPEG, PNG)
-- Create boons between characters and confirm or decline boons owed to you
-- Read the secrets, visions and SchreckNet messages your character knows
-- Browse the domain's characters, players and the vampire genealogy (sire tree: NPCs in every domain,
-  player characters only in their own domain)
+- Create characters with clan-based properties. In domains with *advanced character creation*, the
+  starting points (attributes, abilities, disciplines, backgrounds, influences, secrets) are spent
+  step by step on the character sheet; then the player marks the character finished
+- Track earned and spent XP; level up properties (disciplines, rituals, ...) directly on the sheet
+  (up to the domain's level limit) or buy them via a shopping basket that the GM approves
+- Submit and edit downtime actions until the downtime ends (uploads: PDF, Word, ODT, text, JPEG, PNG);
+  every character gets an action for each open downtime of its domain
+- Create boons between characters and confirm or decline boons owed to you; the GM approves them too
+- Read the secrets, visions and SchreckNet messages your character knows (each can be switched off
+  per domain; visions and SchreckNet need a level above 0)
+- The start page shows the news of every domain you have characters in and a calendar of all events,
+  coloured by domain
 
-**For game masters** (`/domainmanager/adminboons`, `/domainmanager/adminbasket`)
+**For game masters** (staff users; the *Admin Menu* in the navigation bar)
 - Approve or reject boons and purchase requests from players of their own domain (a purchase is
   approved only if the character still has enough XP)
+- Lists of players and characters and the vampire genealogy (sire tree: NPCs in every domain,
+  player characters only in their own domain). Staff see the characters and players of all domains;
+  the genealogy always shows the user's own domain.
+  These pages are linked only in the Admin Menu; other users can open them by URL and see their own domain
 - Maintain all master data (clans, properties, sects, ranks, events, news, ...) in the Django admin;
   staff users see and choose only their own domain there
 
@@ -103,7 +112,7 @@ runs from any checkout. `compile.bat` and `dump.cmd` still contain hard-coded `D
 | Run tests | `python manage.py test domainmanager` |
 | Test coverage | `coverage run manage.py test domainmanager && coverage report` |
 | Create migrations after model changes | `python manage.py makemigrations && python manage.py migrate` |
-| Dump app data to the fixture | `python manage.py dumpdata domainmanager -a -o domainmanager/fixtures/dump.json --indent 3` |
+| Dump app data to the fixture | `python manage.py dumpdata domainmanager -a -o domainmanager/fixtures/dump.json --indent 3` (only from a database with made-up data: the file is in git; the command leaves out the users the fixture needs) |
 | Import genealogy from CSV | `python manage.py importGenealogy import --file genealogy.csv [--domain 1]` (all lines or none; `--domain`: the domain whose clans the CSV names) |
 | Delete genealogy | `python manage.py importGenealogy delete` |
 
@@ -155,4 +164,4 @@ The live instance runs on PythonAnywhere (`maunzinator.pythonanywhere.com`, see 
 - Language `en-gb`, time zone `Europe/Vienna`
 - `LOGIN_URL = /admin/login/` – the admin login page is the login for the whole app
 - Uploads go to `domainmanager/upload/` and are served under `/upload/` by Django while `DEBUG` is on,
-  in production by the PythonAnywhere static file mapping
+  in production by the PythonAnywhere static file mapping. Anyone who knows a file name can download it
