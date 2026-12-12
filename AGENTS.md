@@ -37,7 +37,7 @@ Work in small, reviewable steps. Each step should leave the app runnable and the
 | DB | SQLite `db.sqlite3`, ignored by git (older copies are still in git history) |
 | Frontend | Server-rendered Django templates, Bootstrap 3, jQuery 3.1, Parsley, JIT (genealogy tree) vendored in `domainmanager/static/`; TinyMCE 7 comes from django-tinymce |
 | Hosting | PythonAnywhere (`maunzinator.pythonanywhere.com`); still runs the old Django 1.10 code until it is redeployed (steps in `README.md`, *Upgrading the PythonAnywhere instance*) |
-| Tests | `tests/test_pages.py` (smoke test: main pages render), `test_security.py` (security regressions), `test_characterization.py` (character creation, XP, shopping, boons as they behave today), `test_xp_rules.py` (XP, level limits and purchases enforced on the server). `python manage.py check` is clean |
+| Tests | `tests/test_pages.py` (smoke test: main pages render), `test_security.py` (security regressions), `test_characterization.py` (character creation, XP, shopping, boons as they behave today), `test_xp_rules.py` (XP, level limits and purchases enforced on the server), `test_admin.py` (admin pages and their domain filter for a GM), `test_regressions.py` (bugs from the December 2026 audit). `python manage.py check` is clean |
 
 ## Repository layout
 
@@ -47,9 +47,9 @@ domainmanager/                The only app
   models.py        (~680 loc) All models: Person, Domain, Character, Clan, Property, CharacterProperty,
                               CharacterCreation, CharacterShopping, Boon, Xpearned/Xpspent, Action,
                               Downtime, Secret, Vision, SchreckNet, News, Genealogy, ...
-  views.py         (~640 loc) Function-based views, player area + GM "ADMINAREA" section
+  views.py         (~620 loc) Function-based views, player area + GM "ADMINAREA" section
   urls.py                     re_path() regex routes (some unanchored), namespace "domainmanager", mounted at /domainmanager/
-  admin.py        (~1080 loc) Django admin config (GMs maintain master data here)
+  admin.py         (~630 loc) Django admin config (GMs maintain master data here); OwnDomainAdmin limits staff to their domain
   forms.py                    ModelForms
   logic/characterTools.py     Character creation, XP calculation, property helpers
   logic/adminTools.py         Domain lookup, ownership check
@@ -121,6 +121,8 @@ and properties that XP history points to are `PROTECT`ed against deletion.
 
 **Rules for new code**
 - Views on a character: `@hasCharacter` or `checkOwnsCharacter()`; GM actions: `getObjectInGmDomain()`.
+- Admin classes: subclass `OwnDomainAdmin` and set `domain_lookup` / `domain_choices` / `staff_choices`, so staff
+  see and choose only their own domain.
 - Anything that changes data: `@require_POST`; trigger it with `postTo(url)` or `<a ... data-post>`.
 - TinyMCE/HTML fields: render with `|sanitize`, never `|safe` or `autoescape off`. Values inside
   inline JavaScript: `|escapejs`.
@@ -205,7 +207,7 @@ Track the refactoring here (check off as done).
 - [x] Convert state-changing GETs to POST
 - [x] Sanitize rich text, remove `autoescape off`
 - [x] Update vendored frontend libraries with known CVEs (still unused: `jit-yc.js`)
-- [ ] `players` view crashes for non-staff users (`User.objects.filter(domain=...)`: User has no domain)
+- [x] `players` view crashes for non-staff users (`User.objects.filter(domain=...)`: User has no domain)
 - [ ] Routes: `re_path()` → `path()` (fix the unanchored patterns, e.g. `characterbasket/...`)
 - [x] Genealogy from the database (`views.genealogyTree` via `json_script`); the 2016 snapshot, `genealogy2`/`genealogy_bak`,
       GoJS, lodash/list-to-tree and the `cleanup` export are deleted
