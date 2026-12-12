@@ -267,3 +267,55 @@ class BoonTest(GameTestCase):
         # current behaviour: resolving does not check the slave's or the GM's answer
         self.answer(1, self.boon.hash_master, Boon.STATUS.resolved)
         self.assertEqual(self.boon.approvedbymaster, Boon.STATUS.resolved)
+
+
+class CreationPointsTest(GameTestCase):
+    """Each stat type with creation points: raise while the age category has points left, lower down to its lowest value."""
+
+    def setUp(self):
+        super().setUp()
+        for field in ('startingabilities', 'startingskills', 'startingdisciplines', 'startinginfluences', 'startingbackgrounds',
+                      'startingsecrets'):
+            setattr(self.age, field, 1)
+        self.age.save()
+        self.creation = self.character()
+        self.login(1)
+
+    def cp(self, stattype, value):
+        ptype = self.types.get(stattype) or PropertyType.objects.create(name=str(stattype), domain=self.domain, stattype=stattype)
+        prop = Property.objects.create(name=f'Prop {stattype}', type=ptype, domain=self.domain)
+        return CharacterProperty.objects.create(character=self.creation, property=prop, value=value)
+
+    def post(self, cp, action, times=2):
+        for _ in range(times):
+            self.client.post(f'/domainmanager/advancedlvlup/{cp.pk}/{action}')
+        cp.refresh_from_db()
+        return cp.value
+
+    def test_each_type_uses_its_own_points(self):
+        for stattype, counter, lowest in ((STAT.physical, 'abilities', 1), (STAT.talents, 'skills', 0),
+                                          (STAT.disciplines, 'disciplines', 0), (STAT.influences, 'influences', 0),
+                                          (STAT.backgrounds, 'backgrounds', 0), (STAT.secrets, 'secrets', 0)):
+            with self.subTest(stattype=stattype):
+                cp = self.cp(stattype, lowest)
+                self.assertEqual(self.post(cp, 'raise'), lowest + 1)  # only 1 point
+                self.assertEqual(getattr(CharacterCreation.objects.get(character=self.creation), counter), 1)
+                self.assertEqual(self.post(cp, 'lower'), lowest)
+                self.assertEqual(getattr(CharacterCreation.objects.get(character=self.creation), counter), 0)
+
+    def test_other_types_have_no_creation_points(self):
+        self.assertEqual(self.post(self.cp(STAT.merits, 0), 'raise'), 0)
+
+    def test_buttons_follow_the_same_rules(self):
+        from domainmanager.templatetags.customTags import renderCharacterCreationButton
+
+        def buttons(cp):
+            flags = renderCharacterCreationButton(cp.pk, None)
+            return flags['raiseButton'], flags['lowerButton']
+
+        for stattype, lowest in ((STAT.physical, 1), (STAT.talents, 0), (STAT.disciplines, 0), (STAT.influences, 0)):
+            with self.subTest(stattype=stattype):
+                cp = self.cp(stattype, lowest)
+                self.assertEqual(buttons(cp), (True, False))
+                self.post(cp, 'raise', times=1)
+                self.assertEqual(buttons(cp), (False, True))  # the one point is used

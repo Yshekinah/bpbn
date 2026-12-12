@@ -65,46 +65,8 @@ def renderLvlUpButton(characterproperty_id, oldValue, propName=None):
 @register.inclusion_tag('customTags/renderCharacterCreationButton.html')
 def renderCharacterCreationButton(characterproperty_id, request):
     characterProperty = CharacterProperty.objects.get(pk=characterproperty_id)
-    character = characterProperty.character
-
-    raiseButton = False
-    lowerButton = True
-
-    if characterProperty.property.type.stattype in (PropertyType.STATUS.physical, PropertyType.STATUS.social, PropertyType.STATUS.mental):
-
-        border = character.age_category.startingabilities
-        if character.charactercreation.abilities < border and characterProperty.value < character.age_category.advancedlvluplimit:
-            raiseButton = True
-
-        if characterProperty.value == 1:
-            lowerButton = False
-
-    elif characterProperty.property.type.stattype in (PropertyType.STATUS.talents, PropertyType.STATUS.skills, PropertyType.STATUS.knowledges):
-        border = character.age_category.startingskills
-        if character.charactercreation.skills < border and characterProperty.value < character.age_category.advancedlvluplimit:
-            raiseButton = True
-
-        if characterProperty.value == 0:
-            lowerButton = False
-
-    elif characterProperty.property.type.stattype == PropertyType.STATUS.disciplines:
-        border = character.age_category.startingdisciplines
-        if character.charactercreation.disciplines < border and characterProperty.value < character.age_category.advancedlvluplimit:
-            raiseButton = True
-
-        if characterProperty.value == 0:
-            lowerButton = False
-    elif characterProperty.property.type.stattype == PropertyType.STATUS.influences:
-
-        border = character.age_category.startinginfluences
-        if character.charactercreation.influences < border and characterProperty.value < character.age_category.advancedlvluplimit:
-            raiseButton = True
-
-        if characterProperty.value == 0:
-            lowerButton = False
-
-    else:
-        print("ERROR: Character creation exception - wanted to change: " + str(characterProperty) + " with freebies")
+    steps = characterTools.creationSteps(characterProperty, characterProperty.character.charactercreation)
+    raiseButton, lowerButton = steps[1:] if steps else (False, False)
 
     return {'characterproperty': characterProperty, 'raiseButton': raiseButton, 'lowerButton': lowerButton, 'request': request}
 

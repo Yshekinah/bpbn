@@ -39,6 +39,36 @@ def createInitialSecrets(character):
     secrets = Secret.objects.filter(clan=character.clan).filter(rank__lte=character.age_category.startingsecrets)
 
 
+# Creation points per stat type: (age category field with the points, CharacterCreation field counting the used ones,
+# lowest value). Other types cannot be changed with creation points.
+CREATION_POINTS = {
+    PropertyType.STATUS.physical: ('startingabilities', 'abilities', 1),
+    PropertyType.STATUS.social: ('startingabilities', 'abilities', 1),
+    PropertyType.STATUS.mental: ('startingabilities', 'abilities', 1),
+    PropertyType.STATUS.talents: ('startingskills', 'skills', 0),
+    PropertyType.STATUS.skills: ('startingskills', 'skills', 0),
+    PropertyType.STATUS.knowledges: ('startingskills', 'skills', 0),
+    PropertyType.STATUS.disciplines: ('startingdisciplines', 'disciplines', 0),
+    PropertyType.STATUS.influences: ('startinginfluences', 'influences', 0),
+    PropertyType.STATUS.backgrounds: ('startingbackgrounds', 'backgrounds', 0),
+    PropertyType.STATUS.secrets: ('startingsecrets', 'secrets', 0),
+}
+
+
+# (CharacterCreation field, can raise, can lower) with creation points; None for types without them.
+# Used by the advancedlvlup view and its buttons, so both follow the same rules.
+def creationSteps(characterProperty, characterCreation):
+    rule = CREATION_POINTS.get(characterProperty.property.type.stattype)
+    if rule is None:
+        return None
+    points, counter, lowest = rule
+    age = characterProperty.character.age_category
+    used = getattr(characterCreation, counter)
+    canRaise = used < getattr(age, points) and characterProperty.value < age.advancedlvluplimit
+    canLower = used > 0 and characterProperty.value > lowest
+    return counter, canRaise, canLower
+
+
 # Used in charactersheet.html to display the values for each property type
 def getCharacterProportiesOfType(character, type):
     return CharacterProperty.objects.filter(character=character).filter(

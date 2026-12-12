@@ -384,76 +384,16 @@ def advancedlvlup(request, characterproperty_id, action):
     characterCreation = get_object_or_404(CharacterCreation, character_id=character_id)
     if characterProperty.character.finished:
         raise Http404
-    if action == 'raise' and characterProperty.value >= characterProperty.character.age_category.advancedlvluplimit:
-        return redirect('domainmanager:charactersheet', character_id)
 
-    if action == 'raise':
-        value = 1
-    else:
-        value = -1
-
-    if characterProperty.property.type.stattype in (PropertyType.STATUS.physical, PropertyType.STATUS.social, PropertyType.STATUS.mental):
-        if characterProperty.character.age_category.startingabilities >= characterCreation.abilities + value:
-
-            if action == 'lower' and not characterProperty.value == 1:
-                characterProperty.value += value
-                characterCreation.abilities += value
-            elif action == 'raise':
-                characterProperty.value += value
-                characterCreation.abilities += value
-
-    elif characterProperty.property.type.stattype in (PropertyType.STATUS.skills, PropertyType.STATUS.talents, PropertyType.STATUS.knowledges):
-        if characterProperty.character.age_category.startingskills >= characterCreation.skills + value:
-
-            if action == 'lower' and not characterProperty.value == 0 and not characterCreation.skills == 0:
-                characterProperty.value += value
-                characterCreation.skills += value
-            elif action == 'raise':
-                characterProperty.value += value
-                characterCreation.skills += value
-
-    elif characterProperty.property.type.stattype == PropertyType.STATUS.disciplines:
-        if characterProperty.character.age_category.startingdisciplines >= characterCreation.disciplines + value:
-
-            if action == 'lower' and not characterProperty.value == 0 and not characterCreation.disciplines == 0:
-                characterProperty.value += value
-                characterCreation.disciplines += value
-            elif action == 'raise':
-                characterProperty.value += value
-                characterCreation.disciplines += value
-
-    elif characterProperty.property.type.stattype == PropertyType.STATUS.influences:
-        if characterProperty.character.age_category.startinginfluences >= characterCreation.influences + value:
-
-            if action == 'lower' and not characterProperty.value == 0 and not characterCreation.influences == 0:
-                characterProperty.value += value
-                characterCreation.influences += value
-            elif action == 'raise':
-                characterProperty.value += value
-                characterCreation.influences += value
-
-    elif characterProperty.property.type.stattype == PropertyType.STATUS.backgrounds:
-        if characterProperty.character.age_category.startingbackgrounds >= characterCreation.backgrounds + value:
-
-            if action == 'lower' and not characterProperty.value == 0 and not characterCreation.backgrounds == 0:
-                characterProperty.value += value
-                characterCreation.backgrounds += value
-            elif action == 'raise':
-                characterProperty.value += value
-                characterCreation.backgrounds += value
-
-    elif characterProperty.property.type.stattype == PropertyType.STATUS.secrets:
-        if characterProperty.character.age_category.startingsecrets >= characterCreation.secrets + value:
-
-            if action == 'lower' and not characterProperty.value == 0 and not characterCreation.secrets == 0:
-                characterProperty.value += value
-                characterCreation.secrets += value
-            elif action == 'raise':
-                characterProperty.value += value
-                characterCreation.secrets += value
-
-    characterCreation.save()
-    characterProperty.save()
+    steps = characterTools.creationSteps(characterProperty, characterCreation)
+    if steps:
+        counter, canRaise, canLower = steps
+        step = 1 if action == 'raise' and canRaise else -1 if action == 'lower' and canLower else 0
+        if step:
+            characterProperty.value += step
+            setattr(characterCreation, counter, getattr(characterCreation, counter) + step)
+            characterCreation.save()
+            characterProperty.save()
 
     return redirect('domainmanager:charactersheet', character_id)
 
