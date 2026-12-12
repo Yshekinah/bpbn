@@ -110,6 +110,17 @@ def createInitialXP(character):
     xpearned.characters.add(character)
 
 
+# XP a purchase costs; a flaw costs nothing (it gives its XP prize instead)
+def purchaseCost(item):
+    if item.property.type.stattype == PropertyType.STATUS.flaws:
+        return 0
+    if item.property.type.stattype == PropertyType.STATUS.merits:
+        return item.property.xpprize
+    if item.mentor:
+        return item.property.type.xpinitialprize - item.property.domain.mentorbonus
+    return item.property.type.xpinitialprize
+
+
 # A character bought a property:
 # It was already approved by the gm and now it has to be added to charactersheet and spend his XP
 def addPropertytoCharacter(property, character):
@@ -121,16 +132,8 @@ def addPropertytoCharacter(property, character):
         xpearned.save()
         xpearned.characters.add(character)
         xpearned.save()
-    elif property.property.type.stattype == PropertyType.STATUS.merits:
-        xpSpent = Xpspent(oldvalue=0, newvalue=1, character=character, xpcost=property.property.xpprize, property=property.property)
-        xpSpent.save()
     else:
-        if property.mentor == True:
-            xpcost = property.property.type.xpinitialprize - property.property.domain.mentorbonus
-        else:
-            xpcost = property.property.type.xpinitialprize
-
-        xpSpent = Xpspent(oldvalue=0, newvalue=1, character=character, xpcost=xpcost, property=property.property)
+        xpSpent = Xpspent(oldvalue=0, newvalue=1, character=character, xpcost=purchaseCost(property), property=property.property)
         xpSpent.save()
 
 

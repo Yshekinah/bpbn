@@ -89,6 +89,41 @@ class PurchaseTest(GameTestCase):
         self.login(3, staff=True)  # Budapest GM
         return self.client.post(f'/domainmanager/adminshopping_validation/{item.pk}/{item.hash_gm}/{ACCEPTED}')
 
+    def test_shop_saves_only_what_it_offers(self):
+        character = self.character(xp=3)
+        CharacterProperty.objects.create(character=character, property=self.strength)
+        self.types[STAT.disciplines].xpinitialprize = 4
+        self.types[STAT.disciplines].save()
+        warsaw = Property.objects.create(name='Warsaw only', type=self.types[STAT.talents], domain=Domain.objects.get(pk=2))
+        for prop in (self.strength, self.dominate, warsaw):  # owned, too expensive, other domain
+            self.assertIsNone(self.buy(character, prop))
+        self.assertIsNotNone(self.buy(character, self.athletics))
+
+    def test_gm_cannot_accept_what_the_character_cannot_afford(self):
+        character = self.character(xp=5)
+        first, second = self.buy(character, self.dominate), self.buy(character, self.athletics)  # 3 XP each
+        self.accept(first)
+        response = self.accept(second)
+        self.assertContains(self.client.get(response.url), 'not enough XP')
+        second.refresh_from_db()
+        self.assertEqual(second.approvedbygm, CharacterShopping.STATUS.waiting)
+        self.assertEqual(characterTools.getXPforCharacter(character), 2)
+        self.assertFalse(CharacterProperty.objects.filter(character=character, property=self.athletics).exists())
+
+    def test_gm_cannot_accept_a_property_twice(self):
+        character = self.character(xp=10)
+        first = self.buy(character, self.dominate)
+        second = CharacterShopping.objects.create(character=character, property=self.dominate, hash_gm='x')
+        self.accept(first)
+        self.accept(second)
+        self.assertEqual(CharacterProperty.objects.filter(character=character, property=self.dominate).count(), 1)
+        self.assertEqual(characterTools.getXPforCharacter(character), 7)
+
+    def test_flaw_is_accepted_without_xp(self):
+        character = self.character(xp=3)  # the shop lists a flaw only with its type's initial price in XP
+        self.accept(self.buy(character, self.flaw))
+        self.assertEqual(characterTools.getXPforCharacter(character), 5)  # a flaw gives XP
+
     def test_double_click_on_accept_adds_once(self):
         character = self.character(xp=10)
         item = self.buy(character, self.dominate)

@@ -1,6 +1,7 @@
 from collections import defaultdict
 from functools import wraps
 
+from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
@@ -290,9 +291,17 @@ def characterboon_validation(request, boon_id, hash, answer):
 @hasCharacter
 def charactershopping(request, character_id):
     character = get_object_or_404(Character, pk=character_id)
+    xpLeft = characterTools.getXPforCharacter(character)
+
+    # Only properties of the character's domain that it does not own and can afford. Set for POST as well,
+    # or a crafted request could buy anything.
+    properties = Property.objects.filter(domain=character.domain).exclude(
+        pk__in=CharacterProperty.objects.filter(character=character).values('property')).filter(
+        type__xpinitialprize__lte=xpLeft).order_by('type')
 
     if request.method == 'POST':
         form = CharacterShoppingForm(request.POST)
+        form.fields['property'].queryset = properties
 
         # As this form was not automatically created by a model
         # we also have to fill out the values manually.
@@ -311,18 +320,7 @@ def charactershopping(request, character_id):
     else:
 
         form = CharacterShoppingForm()
-        xpLeft = characterTools.getXPforCharacter(character)
-
-        # Get all characterproperties from this character
-        characterProperties = CharacterProperty.objects.filter(character=character)
-
-        list = []
-        for characterProperty in characterProperties:
-            list.append(characterProperty.property.pk)
-
-        # Remove all properties from the selectbox which the character already owns AND which are not too expsnsive to buy
-        form.fields['property'].queryset = properties = Property.objects.exclude(id__in=list).filter(type__xpinitialprize__lte=xpLeft).order_by(
-            'type')
+        form.fields['property'].queryset = properties
 
         propertytypes = PropertyType.objects.all()
 
@@ -643,6 +641,15 @@ def adminshopping_validation(request, property_id, hash, answer):
 
     if hash != property.hash_gm or answer not in (property.STATUS.accepted, property.STATUS.declined):
         raise Http404
+
+    # The shop checked price and ownership when the player asked; other purchases may have been accepted since.
+    if answer == property.STATUS.accepted and property.approvedbygm == property.STATUS.waiting:
+        if CharacterProperty.objects.filter(character=property.character, property=property.property).exists():
+            messages.error(request, f'Not accepted: {property.character} already has {property.property}.')
+            return redirect('domainmanager:adminbasket')
+        if characterTools.purchaseCost(property) > characterTools.getXPforCharacter(property.character):
+            messages.error(request, f'Not accepted: {property.character} has not enough XP for {property.property}.')
+            return redirect('domainmanager:adminbasket')
 
     # Decide only once, also when two requests come at once (a double-click):
     # accepting again would add the property and charge the XP a second time.
