@@ -518,7 +518,8 @@ class Boon(models.Model):
     hash_master = models.CharField(max_length=20, default="")
 
     def __str__(self):
-        return self.slave.firstname + " " + self.slave.lastname + " owes a " + self.category.name + " to " + self.master.firstname + " " + self.master.lastname
+        master = self.master.firstname + " " + self.master.lastname if self.master else "nobody yet"  # master may be empty
+        return self.slave.firstname + " " + self.slave.lastname + " owes a " + self.category.name + " to " + master
 
 
 class Xpearned(models.Model):

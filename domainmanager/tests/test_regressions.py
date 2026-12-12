@@ -90,3 +90,10 @@ class ImportGenealogyTest(GameTestCase):
             with self.subTest(lines=lines), self.assertRaisesMessage(CommandError, f'Line {len(lines)}'):
                 self.run_import(lines)
         self.assertEqual(Genealogy.objects.count(), before)
+
+
+class BoonTextTest(GameTestCase):
+
+    def test_boon_without_master_has_a_text(self):
+        boon = Boon(slave=self.character(), category=BoonCategory.objects.get(pk=1))
+        self.assertIn('owes a', str(boon))
