@@ -37,7 +37,7 @@ Work in small, reviewable steps. Each step should leave the app runnable and the
 | DB | SQLite `db.sqlite3`, ignored by git (older copies are still in git history) |
 | Frontend | Server-rendered Django templates, Bootstrap 3, jQuery 3.1, Parsley, JIT (genealogy tree) vendored in `domainmanager/static/`; TinyMCE 7 comes from django-tinymce |
 | Hosting | PythonAnywhere (`maunzinator.pythonanywhere.com`); still runs the old Django 1.10 code until it is redeployed (steps in `README.md`, *Upgrading the PythonAnywhere instance*) |
-| Tests | `tests/test_pages.py` (smoke test: main pages render), `test_security.py` (security regressions), `test_characterization.py` (character creation, XP, shopping, boons as they behave today). `python manage.py check` is clean |
+| Tests | `tests/test_pages.py` (smoke test: main pages render), `test_security.py` (security regressions), `test_characterization.py` (character creation, XP, shopping, boons as they behave today), `test_xp_rules.py` (XP, level limits and purchases enforced on the server). `python manage.py check` is clean |
 
 ## Repository layout
 
@@ -126,6 +126,9 @@ and properties that XP history points to are `PROTECT`ed against deletion.
   inline JavaScript: `|escapejs`.
 - New `FileField`s for player uploads: a `FileExtensionValidator` allow-list. Links that history or a whole
   domain depends on: `on_delete=PROTECT`, not `CASCADE`.
+- Game rules (XP cost, level limits, what may be bought) are checked in the view on POST, not only in the template
+  that hides a button. Anything that charges XP changes the value only if it is still the one read
+  (`filter(pk=..., value=old).update(...)` inside `transaction.atomic()`), so a double-click charges once.
 
 **Still open**
 - **Rotate the leaked secrets on the server:** the old `SECRET_KEY` and a PostgreSQL password
