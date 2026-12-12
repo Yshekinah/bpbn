@@ -321,6 +321,14 @@ class Character(models.Model):
     def __str__(self):
         return self.salutation.name + " " + self.firstname + " " + self.lastname
 
+    def save(self, *args, **kwargs):
+        new = self._state.adding
+        super().save(*args, **kwargs)
+        # Downtime.save() makes actions only for the characters that exist then; a new character joins the open ones.
+        if new:
+            for downtime in Downtime.objects.filter(domain=self.domain, end__gte=date.today()):
+                Action.objects.create(character=self, downtime=downtime)
+
 
 class PropertyType(models.Model):
     STATUS = Choices((1, 'physical', 'Physical'),

@@ -46,3 +46,9 @@ class DowntimeTest(GameTestCase):
         self.assertEqual(response.status_code, 403)
         action.refresh_from_db()
         self.assertFalse(action.action)
+
+    def test_new_character_gets_actions_for_open_downtimes(self):
+        open_downtime = self.downtime(end=date.today())
+        self.downtime(end=date.today() - timedelta(days=1))  # closed
+        character = self.character()
+        self.assertEqual(list(Action.objects.filter(character=character).values_list('downtime', flat=True)), [open_downtime.pk])
