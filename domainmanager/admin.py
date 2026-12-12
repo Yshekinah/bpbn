@@ -321,7 +321,7 @@ class XpearnedAdmin(OwnDomainAdmin):
 
 class XpspentAdmin(OwnDomainAdmin):
     domain_lookup = 'character__domain'
-    domain_choices = {}
+    domain_choices = {'character': 'domain', 'property': 'domain'}
     search_fields = ('character__firstname', 'character__lastname', 'property__name', 'property__type__name',)
     actions_selection_counter = True
     date_hierarchy = 'created'

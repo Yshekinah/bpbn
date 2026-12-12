@@ -36,6 +36,9 @@ class GmAdminTest(GameTestCase):
     def test_choices_show_only_the_own_domain(self):
         action = self.form('/admin/domainmanager/action/add/')
         self.assertEqual({c.domain_id for c in action.fields['character'].queryset}, {1})
+        xpspent = self.form('/admin/domainmanager/xpspent/add/')
+        self.assertEqual({c.domain_id for c in xpspent.fields['character'].queryset}, {1})
+        self.assertEqual({p.domain_id for p in xpspent.fields['property'].queryset}, {1})
         self.assertEqual(list(self.form('/admin/domainmanager/character/add/').fields['domain'].queryset), [self.domain])
         for url, field in (('domain/1/change/', 'gm'), ('news/add/', 'author')):
             with self.subTest(url=url):
