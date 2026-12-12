@@ -15,7 +15,6 @@ def set_upload_directory_path(instance, filename):
     ctype = ContentType.objects.get_for_model(instance)
     length = 4
     pool = string.ascii_letters + string.digits
-    #    app = ctype.app_label
     extension = filename.split('.')[-1]
     name = filename.split('.')[0]
 
@@ -96,22 +95,6 @@ class PoliticalFuntion(models.Model):
 
     def __str__(self):
         return self.name
-
-
-# class Bloodline(models.Model):
-#     name = models.CharField(max_length=100)
-#     image = models.CharField(max_length=100, blank=True)
-#     parent_clan = models.ForeignKey(Clan, blank=True, )
-#
-#     def __str__(self):
-#         return self.name + " descending from " + self.parent_clan.name
-
-# class Discipline(models.Model):
-#     name = models.CharField(max_length=100)
-#     clan = models.ForeignKey('Clan', related_name='clan')
-#
-#     def __str__(self):
-#         return self.name
 
 
 class Person(models.Model):

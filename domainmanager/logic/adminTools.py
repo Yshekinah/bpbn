@@ -15,11 +15,6 @@ def getDomainsFromUserId(user_id):
     if len(list) == 0:
         list.append(Person.objects.get(pk=user_id).domain.id)
 
-    # domains = Domain.objects.filter(character_domain__player=user_id)
-    # list = []
-    # for domain in domains:
-    #    list.append(domain.pk)
-
     return list
 
 

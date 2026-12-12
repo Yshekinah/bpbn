@@ -35,10 +35,6 @@ def createInitialProperties(character):
         cp.save()
 
 
-def createInitialSecrets(character):
-    secrets = Secret.objects.filter(clan=character.clan).filter(rank__lte=character.age_category.startingsecrets)
-
-
 # Creation points per stat type: (age category field with the points, CharacterCreation field counting the used ones,
 # lowest value). Other types cannot be changed with creation points.
 CREATION_POINTS = {
@@ -168,7 +164,3 @@ def addPropertytoCharacter(property, character):
         xpSpent = Xpspent(oldvalue=0, newvalue=1, character=character, xpcost=purchaseCost(property), property=property.property)
         xpSpent.save()
 
-
-# Change the value in characterCreation table corresponding to the raised or lowered value
-def changeCharacterCreationValue(character_id, characterProperty, value):
-    pass

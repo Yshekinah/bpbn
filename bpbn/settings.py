@@ -29,19 +29,12 @@ if not SECRET_KEY:
     else:
         raise ImproperlyConfigured('Set the DJANGO_SECRET_KEY environment variable (or DJANGO_DEBUG=1 for local development).')
 
-# Settings by David
-DATE_INPUT_FORMATS = ('%d.%m.%Y')
-DECIMAL_SEPERATOR = ','
-USE_THOUSAND_SEPERATOR = True
-THOUSAND_SEPARATOR = '.'
-
 ALLOWED_HOSTS = ['maunzinator.pythonanywhere.com','localhost', '127.0.0.1']
 
 # Application definition
 
 INSTALLED_APPS = [
     'domainmanager.apps.DomainmanagerConfig',
-#    'grappelli',
     'tinymce',
     'django.contrib.admin',
     'django.contrib.auth',
@@ -93,7 +86,6 @@ WSGI_APPLICATION = 'bpbn.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        #        'ENGINE': 'django.db.backends.mysql',
         'NAME': os.path.join(BASE_DIR, 'db.sqlite3')
     }
 }

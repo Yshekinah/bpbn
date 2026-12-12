@@ -20,9 +20,6 @@ from .logic import adminTools, characterTools
 from .models import *
 
 
-# , Boon, Character, CharacterShopping, Clan, Domain, Person, Property, PropertyType, Vampire, Xpearned, Xpspent
-
-
 def checkOwnsCharacter(user, character_id):
     """Raise 404 unless the user owns the character (superusers may access every character)."""
     if not (user.is_superuser or Character.objects.filter(pk=character_id, player__pk=user.pk).exists()):
@@ -190,17 +187,11 @@ def character_create(request):
 def characterinformation_edit(request, character_id):
     character = get_object_or_404(Character, pk=character_id)
 
-    #    action = form.save(commit=False)
-    #    action.character = actionObject.character
-    #    action.downtime = actionObject.downtime
-    #    action.save()
-
     if request.method == "POST":
         form = CharacterFormEdit(request.POST, request.FILES, instance=character)
 
         if form.is_valid():
             character = form.save()
-            character.save()
             return redirect('domainmanager:charactersheet', character_id)
 
     else:
@@ -324,8 +315,6 @@ def charactershopping(request, character_id):
         form.fields['property'].queryset = properties
 
         propertytypes = PropertyType.objects.all()
-
-        form.fields['character'] = character
 
     context = {'character': character, 'form': form, 'properties': properties, 'propertytypes': propertytypes}
     return render(request, 'domainmanager/forms/charactershopping.html', context)

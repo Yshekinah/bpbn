@@ -160,13 +160,6 @@ class CharacterAdmin(OwnDomainAdmin):
     get_clan.short_description = 'Clan'
     get_clan.admin_order_field = 'clan__name'
 
-    def get_domain(self, obj):
-        return obj.domain.name
-
-    get_domain.short_description = 'Domain'
-    get_domain.admin_order_field = 'domain__name'
-
-
 class CharacterCreationAdmin(OwnDomainAdmin):
     domain_lookup = 'character__domain'
     domain_choices = {'character': 'domain'}
@@ -518,7 +511,6 @@ class BoonCategoryAdmin(OwnDomainAdmin):
 class CharacterShoppingAdmin(OwnDomainAdmin):
     domain_lookup = 'character__domain'
     domain_choices = {'character': 'domain', 'property': 'domain'}
-    # search_fields = ('character', 'property')
     actions_selection_counter = True
     date_hierarchy = 'created'
     empty_value_display = '-empty-'
@@ -538,14 +530,6 @@ class CharacterShoppingAdmin(OwnDomainAdmin):
 
     get_property.short_description = 'Property'
     get_property.admin_order_field = 'property__name'
-
-    def get_newpropertytype(self, obj):
-        if obj.newpropertytype:
-            return obj.newpropertytype.name
-
-    get_newpropertytype.short_description = 'Property type'
-    get_newpropertytype.admin_order_field = 'newpropertytype__name'
-
 
 class PersonAdmin(OwnDomainAdmin):
     domain_choices = {'domain': 'pk', 'user': 'person__domain', 'salutation': 'person__salutation__domain'}

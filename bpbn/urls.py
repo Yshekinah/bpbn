@@ -6,7 +6,6 @@ from django.contrib import admin
 
 urlpatterns = [
     re_path(r'^domainmanager/', include('domainmanager.urls')),
-#    url(r'^grappelli/', include('grappelli.urls')), # for clean backend editor
     re_path(r'^tinymce/', include('tinymce.urls')),
     re_path(r'^admin/', admin.site.urls),
 ]
