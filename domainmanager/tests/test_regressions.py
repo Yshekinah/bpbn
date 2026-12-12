@@ -18,3 +18,15 @@ class PlayersPageTest(GameTestCase):
         users = set(response.context['users'])
         self.assertIn(User.objects.get(pk=2), users)  # Budapest
         self.assertNotIn(User.objects.get(pk=5), users)  # Warsaw
+
+
+class XpAdminTest(GameTestCase):
+
+    def test_gm_sees_xp_without_an_event(self):
+        character = self.character(xp=20)  # like the starting XP: no event
+        gm = User.objects.get(pk=3)  # Budapest GM, staff but not superuser
+        gm.user_permissions.add(Permission.objects.get(codename='view_xpearned'))
+        self.login(3, staff=True)
+        listed = self.client.get('/admin/domainmanager/xpearned/').context['cl'].queryset
+        self.assertIn(Xpearned.objects.get(characters=character), listed)
+        self.assertEqual(listed.count(), len(set(listed)))  # no duplicates from the join

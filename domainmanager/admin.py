@@ -450,7 +450,9 @@ class XpearnedAdmin(admin.ModelAdmin):
         qs = super(XpearnedAdmin, self).get_queryset(request)
         if request.user.is_superuser:
             return qs
-        return qs.filter(event__domain=request.user.person.domain)
+        # by the characters too: XP from character creation and flaws has no event
+        domain = request.user.person.domain
+        return qs.filter(Q(event__domain=domain) | Q(characters__domain=domain)).distinct()
 
     def get_form(self, request, obj=None, **kwargs):
         form = super(XpearnedAdmin, self).get_form(request, obj, **kwargs)
