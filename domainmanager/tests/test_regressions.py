@@ -97,3 +97,11 @@ class BoonTextTest(GameTestCase):
     def test_boon_without_master_has_a_text(self):
         boon = Boon(slave=self.character(), category=BoonCategory.objects.get(pk=1))
         self.assertIn('owes a', str(boon))
+
+
+class CalendarColourTest(GameTestCase):
+
+    def test_every_domain_gets_a_colour(self):
+        colours = [customTags.renderCalenderClassByDomain(domain_id) for domain_id in range(1, 8)]
+        self.assertEqual(colours[:4], ['event-success', 'event-info', 'event-important', 'event-special'])  # as before
+        self.assertNotIn(None, colours)

@@ -15,10 +15,9 @@ BUTTON_THUMBS_UP = 3
 BUTTON_THUMBS_DOWN = 4
 BUTTON_NOTE = 5
 
-DOMAIN_BUDAPEST = 1
-DOMAIN_WARSAW = 2
-DOMAIN_PRAHA = 3
-DOMAIN_ZAGREB = 4
+# Calendar colour per domain (classes of calendar.css): domains 1-4 keep their colours, further domains take the
+# next ones, then the colours repeat.
+CALENDAR_CLASSES = ('event-success', 'event-info', 'event-important', 'event-special', 'event-warning', 'event-inverse')
 
 
 # user in characterboons.html to get the
@@ -134,17 +133,7 @@ def renderCalendar(request):
 # Render the corresponding CSS class for each domain event
 @register.filter
 def renderCalenderClassByDomain(domain_id):
-    if domain_id == DOMAIN_BUDAPEST:
-        return "event-success"
-
-    if domain_id == DOMAIN_WARSAW:
-        return "event-info"
-
-    if domain_id == DOMAIN_PRAHA:
-        return "event-important"
-
-    if domain_id == DOMAIN_ZAGREB:
-        return "event-special"
+    return CALENDAR_CLASSES[(domain_id - 1) % len(CALENDAR_CLASSES)]
 
 
 # Django has no built in subtraction method - which I needed for the charactersheet white dots
