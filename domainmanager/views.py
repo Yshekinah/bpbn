@@ -4,11 +4,13 @@ from functools import wraps
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import logout as auth_logout
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Q
 from django.db.models import Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.shortcuts import redirect
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import *
@@ -357,16 +359,19 @@ def characterbasket(request, character_id):
 @require_POST
 def lvlup(request, characterproperty_id):
     characterProperty = get_object_or_404(CharacterProperty, pk=characterproperty_id)
-    character_id = characterProperty.character.pk
-    checkOwnsCharacter(request.user, character_id)
+    character = characterProperty.character
+    checkOwnsCharacter(request.user, character.pk)
 
-    characterProperties = CharacterProperty.objects.filter(pk=characterproperty_id)
-    if characterProperty.value < characterProperty.character.age_category.lvluplimit and \
-            characterTools.checkXP(characterProperty.character, characterProperties):
-        characterProperty.value += 1
-        characterProperty.save()
+    oldValue = characterProperty.value
+    if oldValue < character.age_category.lvluplimit:
+        with transaction.atomic():
+            # Raise only from the value read above: of two requests at once (a double-click) only one raises and pays.
+            raised = CharacterProperty.objects.filter(pk=characterProperty.pk, value=oldValue).update(
+                value=oldValue + 1, timestamp=timezone.now())
+            if raised and not characterTools.checkXP(character, [characterProperty]):
+                transaction.set_rollback(True)
 
-    return redirect('domainmanager:charactersheet', character_id)
+    return redirect('domainmanager:charactersheet', character.pk)
 
 
 @login_required()
@@ -639,12 +644,12 @@ def adminshopping_validation(request, property_id, hash, answer):
     if hash != property.hash_gm or answer not in (property.STATUS.accepted, property.STATUS.declined):
         raise Http404
 
-    # Decide only once: accepting again would add the property and charge the XP a second time.
-    if property.approvedbygm == property.STATUS.waiting:
-        property.approvedbygm = answer
-        property.save()
-
-        if answer == property.STATUS.accepted:
+    # Decide only once, also when two requests come at once (a double-click):
+    # accepting again would add the property and charge the XP a second time.
+    with transaction.atomic():
+        decided = CharacterShopping.objects.filter(pk=property.pk, approvedbygm=property.STATUS.waiting).update(
+            approvedbygm=answer, timestamp=timezone.now())
+        if decided and answer == property.STATUS.accepted:
             # create a characterproperty and XP payment
             characterTools.addPropertytoCharacter(property, property.character)
 
