@@ -8,6 +8,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Q
 from django.db.models import Sum
+from django.core.exceptions import PermissionDenied
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.shortcuts import redirect
@@ -510,6 +511,8 @@ def characteractions(request, character_id):
 def characteraction_edit(request, action_id):
     actionObject = get_object_or_404(Action, pk=action_id)
     checkOwnsCharacter(request.user, actionObject.character_id)
+    if actionObject.is_past_due:
+        raise PermissionDenied('The deadline of this downtime has passed.')
 
     if request.method == "POST":
         form = ActionForm(request.POST, request.FILES, instance=actionObject)

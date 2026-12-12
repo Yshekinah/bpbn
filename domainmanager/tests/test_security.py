@@ -1,5 +1,5 @@
 import tempfile
-from datetime import date
+from datetime import date, timedelta
 from unittest import mock
 
 from django.contrib.auth.models import User
@@ -257,7 +257,7 @@ class ActionUploadTest(FixtureTestCase):
 
     def setUp(self):
         self.login(1)
-        downtime = Downtime.objects.create(name='Q1', start=date(2026, 1, 1), end=date(2026, 3, 31))
+        downtime = Downtime.objects.create(name='Q1', start=date.today(), end=date.today() + timedelta(days=30))
         self.action = Action.objects.create(character_id=1, downtime=downtime)
 
     def upload(self, name):

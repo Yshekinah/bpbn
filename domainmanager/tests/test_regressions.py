@@ -30,3 +30,19 @@ class XpAdminTest(GameTestCase):
         listed = self.client.get('/admin/domainmanager/xpearned/').context['cl'].queryset
         self.assertIn(Xpearned.objects.get(characters=character), listed)
         self.assertEqual(listed.count(), len(set(listed)))  # no duplicates from the join
+
+
+class DowntimeTest(GameTestCase):
+
+    def downtime(self, end):
+        return Downtime.objects.create(name='Q1', domain=self.domain, start=date.today() - timedelta(days=30), end=end)
+
+    def test_upload_after_the_deadline_is_refused(self):
+        downtime = self.downtime(end=date.today() - timedelta(days=1))
+        action = Action.objects.create(character=self.character(), downtime=downtime)
+        self.login(1)
+        response = self.client.post(f'/domainmanager/characteraction_edit/{action.pk}',
+                                    {'action': SimpleUploadedFile('late.pdf', b'%PDF')})
+        self.assertEqual(response.status_code, 403)
+        action.refresh_from_db()
+        self.assertFalse(action.action)
