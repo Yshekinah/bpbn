@@ -68,3 +68,25 @@ class NewsDomainsTest(GameTestCase):
 
     def test_without_characters_the_domain_of_the_person(self):
         self.assertEqual(list(adminTools.getDomainsFromUserId(3)), [1])
+
+
+class ImportGenealogyTest(GameTestCase):
+
+    def run_import(self, lines):
+        with tempfile.NamedTemporaryFile('w', suffix='.csv', delete=False, encoding='utf-8') as f:
+            f.write('\n'.join(lines) + '\n')
+        self.addCleanup(os.remove, f.name)
+        call_command('importGenealogy', 'import', '--file', f.name)
+
+    def test_imports_sires_bloodlines_and_skips_blank_lines(self):
+        Genealogy.objects.all().delete()
+        self.run_import(['1;Caine;;3;3;Testclan', '', '2;Childe;Caine;bloodline;bloodline;Testclan'])
+        childe = Genealogy.objects.get(name='Childe')
+        self.assertEqual((childe.sire.name, childe.initial_generation, childe.clan), ('Caine', 3, self.clan))
+
+    def test_bad_line_names_its_number_and_imports_nothing(self):
+        before = Genealogy.objects.count()
+        for lines in (['1;Orphan;Nobody;bloodline;5;Testclan'], ['1;Fine;;5;5;Testclan', '2;Short']):
+            with self.subTest(lines=lines), self.assertRaisesMessage(CommandError, f'Line {len(lines)}'):
+                self.run_import(lines)
+        self.assertEqual(Genealogy.objects.count(), before)
