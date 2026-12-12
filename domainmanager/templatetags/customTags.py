@@ -55,7 +55,7 @@ def renderLvlUpButton(characterproperty_id, oldValue, propName=None):
     newValue = int(oldValue) + 1
     xPCost = newValue * characterProperty.property.type.xpmultiplier
 
-    if characterXP > xPCost and characterProperty.value < characterProperty.character.age_category.lvluplimit:
+    if characterXP >= xPCost and characterProperty.value < characterProperty.character.age_category.lvluplimit:
         return {'characterproperty': characterProperty, 'xpCost': xPCost}
     else:
         pass
