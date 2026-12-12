@@ -9,14 +9,17 @@ character sheets, XP, purchases, downtime actions, boons, secrets, visions and S
 **For players**
 - Create characters (guided character creation with clan-based properties) and view character sheets
 - Track earned and spent XP; level up properties (disciplines, rituals, ...) via a shopping basket
-- Submit and edit downtime actions (with image uploads)
+- Submit and edit downtime actions until the downtime ends (uploads: PDF, Word, ODT, text, JPEG, PNG)
 - Create boons between characters and confirm or decline boons owed to you
 - Read the secrets, visions and SchreckNet messages your character knows
-- Browse the domain's characters, players and the vampire genealogy (sire tree)
+- Browse the domain's characters, players and the vampire genealogy (sire tree: NPCs in every domain,
+  player characters only in their own domain)
 
 **For game masters** (`/domainmanager/adminboons`, `/domainmanager/adminbasket`)
-- Approve or reject boons and purchase requests from players
-- Maintain all master data (clans, properties, sects, ranks, events, news, ...) in the Django admin
+- Approve or reject boons and purchase requests from players of their own domain (a purchase is
+  approved only if the character still has enough XP)
+- Maintain all master data (clans, properties, sects, ranks, events, news, ...) in the Django admin;
+  staff users see and choose only their own domain there
 
 ## Tech stack
 
@@ -26,7 +29,8 @@ character sheets, XP, purchases, downtime actions, boons, secrets, visions and S
 | Django    | 6.1 |
 | Database  | SQLite (`db.sqlite3`, default); PostgreSQL is possible (add `psycopg[binary]`) |
 | Rich text | `django-tinymce` (bundled TinyMCE 7 editor for HTML fields in the admin) |
-| Frontend  | Bootstrap, jQuery, Parsley (form validation), JIT/GoJS (genealogy tree) |
+| Rich text output | `nh3` (sanitizes HTML before it is shown) |
+| Frontend  | Bootstrap 3, jQuery 3, Parsley (form validation), JIT (genealogy tree), all vendored in `static/` |
 
 See [requirements.txt](requirements.txt) for the full list.
 
@@ -42,13 +46,14 @@ domainmanager/             The application
   views.py                 All views (player area + GM admin area)
   urls.py                  URL routes, mounted under /domainmanager/
   forms.py                 Model forms for character creation, boons, actions, shopping
-  admin.py                 Django admin registrations
+  admin.py                 Django admin registrations (OwnDomainAdmin limits staff to their domain)
   logic/                   Helpers: characterTools.py (XP, properties, creation), adminTools.py (domain/permission lookups)
   templatetags/customTags.py  Inclusion tags used by the templates
   templates/domainmanager/ Page templates, forms/ and customTags/ partials
   static/                  CSS, JS, fonts, images (vendored libraries)
   fixtures/dump.json       Data dump used by the tests and for seeding a database
-  management/commands/importGenealogy.py  Import/cleanup of the genealogy from CSV
+  tests/                   Tests: pages, security, character creation, XP rules, admin, genealogy, regressions
+  management/commands/importGenealogy.py  Import/delete of the genealogy from CSV
   upload/                  MEDIA_ROOT for user uploads
 compile.bat / dump.cmd     Windows helper scripts (migrate / dump fixtures)
 ```
@@ -67,7 +72,7 @@ pip install -r requirements.txt
 # 3. Create / update the database schema
 python manage.py migrate
 
-# 4. (Optional) Load the sample data
+# 4. (Optional) Load the sample data, only into an EMPTY database (it overwrites users 1-8)
 python manage.py loaddata dump.json
 
 # 5. Create an admin account
@@ -147,7 +152,7 @@ The live instance runs on PythonAnywhere (`maunzinator.pythonanywhere.com`, see 
 
 ## Settings worth knowing
 
-- Language `en-gb`, time zone `Europe/Vienna`, date input format `dd.mm.yyyy`
+- Language `en-gb`, time zone `Europe/Vienna`
 - `LOGIN_URL = /admin/login/` – the admin login page is the login for the whole app
 - Uploads go to `domainmanager/upload/` and are served under `/upload/` by Django while `DEBUG` is on,
   in production by the PythonAnywhere static file mapping
