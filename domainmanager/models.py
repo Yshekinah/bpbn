@@ -5,7 +5,7 @@ from time import strftime
 
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
 from model_utils import Choices
 from tinymce.models import HTMLField
@@ -436,7 +436,9 @@ class Action(models.Model):
 
     character = models.ForeignKey('Character', on_delete=models.CASCADE)
     downtime = models.ForeignKey('Downtime', on_delete=models.CASCADE)
-    action = models.FileField(upload_to=set_upload_directory_path, blank=True, null=True)
+    # Uploads are served from the app's own origin: no HTML/SVG, which could run scripts as the GM.
+    action = models.FileField(upload_to=set_upload_directory_path, blank=True, null=True, validators=[
+        FileExtensionValidator(['pdf', 'doc', 'docx', 'odt', 'txt', 'jpg', 'jpeg', 'png'])])
     result = models.FileField(upload_to=set_upload_directory_path, blank=True, null=True)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)

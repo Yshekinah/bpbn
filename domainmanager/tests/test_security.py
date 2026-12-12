@@ -1,9 +1,11 @@
+import tempfile
 from datetime import date
 from unittest import mock
 
 from django.contrib.auth.models import User
 from django.contrib.staticfiles import finders
-from django.test import Client, SimpleTestCase, TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, SimpleTestCase, TestCase, override_settings
 
 from domainmanager.logic import characterTools
 from domainmanager.models import (Action, Boon, Character, CharacterCreation, CharacterProperty, CharacterShopping,
@@ -245,3 +247,29 @@ class ShoppingTest(FixtureTestCase):
         self.login(1)
         self.client.post('/domainmanager/charactershopping/1/buy', {'property': 48})
         self.assertTrue(CharacterShopping.objects.filter(character_id=1, property_id=48).exists())
+
+
+@override_settings(MEDIA_ROOT=tempfile.mkdtemp())
+class ActionUploadTest(FixtureTestCase):
+    """Uploads are served from the app's own origin: a player's HTML or SVG file would run scripts as the GM."""
+
+    def setUp(self):
+        self.login(1)
+        downtime = Downtime.objects.create(name='Q1', start=date(2026, 1, 1), end=date(2026, 3, 31))
+        self.action = Action.objects.create(character_id=1, downtime=downtime)
+
+    def upload(self, name):
+        return self.client.post(f'/domainmanager/characteraction_edit/{self.action.pk}',
+                                {'action': SimpleUploadedFile(name, b'<script>alert(1)</script>')})
+
+    def test_html_and_svg_are_rejected(self):
+        for name in ('evil.html', 'evil.svg', 'evil.htm'):
+            self.assertIn('action', self.upload(name).context['form'].errors)
+        self.action.refresh_from_db()
+        self.assertFalse(self.action.action)
+
+    def test_document_is_accepted(self):
+        self.assertEqual(self.upload('plan.pdf').status_code, 302)
+        self.action.refresh_from_db()
+        self.assertTrue(self.action.action.name.endswith('.pdf'))
+
