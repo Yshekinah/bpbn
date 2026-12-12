@@ -3,19 +3,10 @@ from django.shortcuts import get_object_or_404
 from domainmanager.models import Character, Person
 
 
-# return a list with ids of all the players domains where he has characters
+# ids of the domains where the player has characters; without characters the player's own domain
 def getDomainsFromUserId(user_id):
-    characters = Character.objects.filter(player=user_id)
-
-    list = []
-    for character in characters:
-        if character.domain.id not in list:
-            list.append(character.domain.id)
-
-    if len(list) == 0:
-        list.append(Person.objects.get(pk=user_id).domain.id)
-
-    return list
+    domains = list(Character.objects.filter(player=user_id).values_list('domain', flat=True).distinct())
+    return domains or [Person.objects.get(pk=user_id).domain_id]
 
 
 # returns the domain the player (request.user.id) is bound to

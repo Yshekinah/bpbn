@@ -1,10 +1,15 @@
 """Regression tests for bugs found in the December 2026 audit."""
+import os
+import tempfile
 from datetime import date, timedelta
 
 from django.contrib.auth.models import Permission, User
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import CommandError, call_command
 
-from domainmanager.models import Action, Downtime, Xpearned
+from domainmanager.logic import adminTools
+from domainmanager.models import Action, Boon, BoonCategory, Character, Clan, Downtime, Genealogy, Xpearned
+from domainmanager.templatetags import customTags
 
 from .test_characterization import GameTestCase
 
@@ -52,3 +57,14 @@ class DowntimeTest(GameTestCase):
         self.downtime(end=date.today() - timedelta(days=1))  # closed
         character = self.character()
         self.assertEqual(list(Action.objects.filter(character=character).values_list('downtime', flat=True)), [open_downtime.pk])
+
+
+class NewsDomainsTest(GameTestCase):
+
+    def test_domains_of_the_characters_in_one_query(self):
+        Character.objects.filter(pk=48).update(domain_id=2)
+        with self.assertNumQueries(1):
+            self.assertEqual(sorted(adminTools.getDomainsFromUserId(1)), [1, 2])
+
+    def test_without_characters_the_domain_of_the_person(self):
+        self.assertEqual(list(adminTools.getDomainsFromUserId(3)), [1])
