@@ -361,7 +361,8 @@ def lvlup(request, characterproperty_id):
     checkOwnsCharacter(request.user, character_id)
 
     characterProperties = CharacterProperty.objects.filter(pk=characterproperty_id)
-    if characterTools.checkXP(characterProperty.character, characterProperties):
+    if characterProperty.value < characterProperty.character.age_category.lvluplimit and \
+            characterTools.checkXP(characterProperty.character, characterProperties):
         characterProperty.value += 1
         characterProperty.save()
 
@@ -377,6 +378,10 @@ def advancedlvlup(request, characterproperty_id, action):
     character_id = characterProperty.character.pk
     checkOwnsCharacter(request.user, character_id)
     characterCreation = get_object_or_404(CharacterCreation, character_id=character_id)
+    if characterProperty.character.finished:
+        raise Http404
+    if action == 'raise' and characterProperty.value >= characterProperty.character.age_category.advancedlvluplimit:
+        return redirect('domainmanager:charactersheet', character_id)
 
     if action == 'raise':
         value = 1
