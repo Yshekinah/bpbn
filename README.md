@@ -89,8 +89,7 @@ A user needs a **Person** record (created in the admin) linked to their Django u
 ### ⚠️ Hard-coded paths
 
 The template `DIRS` in [bpbn/settings.py](bpbn/settings.py) are relative to `BASE_DIR`, so the app
-runs from any checkout. `compile.bat`, `dump.cmd` and `importGenealogy.py` still contain hard-coded
-`D:\Stuff\...` paths.
+runs from any checkout. `compile.bat` and `dump.cmd` still contain hard-coded `D:\Stuff\...` paths.
 
 ## Common tasks
 
@@ -100,8 +99,8 @@ runs from any checkout. `compile.bat`, `dump.cmd` and `importGenealogy.py` still
 | Test coverage | `coverage run manage.py test domainmanager && coverage report` |
 | Create migrations after model changes | `python manage.py makemigrations && python manage.py migrate` |
 | Dump app data to the fixture | `python manage.py dumpdata domainmanager -a -o domainmanager/fixtures/dump.json --indent 3` |
-| Import genealogy from CSV | `python manage.py importGenealogy import` |
-| Clean up / delete genealogy | `python manage.py importGenealogy cleanup` / `... delete` |
+| Import genealogy from CSV | `python manage.py importGenealogy import --file genealogy.csv [--domain 1]` (all lines or none; `--domain`: the domain whose clans the CSV names) |
+| Delete genealogy | `python manage.py importGenealogy delete` |
 
 The genealogy CSV is `;`-separated with the columns
 `ID; Name; Sire; Generation at embrace; Current generation; Clan`.
