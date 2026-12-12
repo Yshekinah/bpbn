@@ -68,7 +68,7 @@ def players(request):
         users = User.objects.all()
         characters = Character.objects.all().order_by('clan')
     else:
-        users = User.objects.filter(domain=adminTools.getDomainFromPerson(request.user.id))
+        users = User.objects.filter(person__domain=adminTools.getDomainFromPerson(request.user.id))
         characters = Character.objects.all().filter(domain=adminTools.getDomainFromPerson(request.user.id)).order_by('clan')
 
     context = {'users': users, 'characters': characters, }
