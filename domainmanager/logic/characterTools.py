@@ -71,8 +71,10 @@ def creationSteps(characterProperty, characterCreation):
 
 # Used in charactersheet.html to display the values for each property type
 def getCharacterProportiesOfType(character, type):
+    # select_related: the sheet's buttons read these for every property
     return CharacterProperty.objects.filter(character=character).filter(
-        property__type__stattype__exact=type).order_by('property__initalizeatcharactercreation')
+        property__type__stattype__exact=type).order_by('property__initalizeatcharactercreation').select_related(
+        'property__type', 'character__age_category', 'character__charactercreation')
 
 
 # immer das nächste Level

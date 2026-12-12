@@ -35,7 +35,7 @@ class LevelUpTest(GameTestCase):
     def test_button_shows_with_exactly_enough_xp(self):
         character = self.character(xp=6)
         cp = CharacterProperty.objects.create(character=character, property=self.strength, value=2)  # (2 + 1) * 2 = 6
-        self.assertEqual(customTags.renderLvlUpButton(cp.pk, cp.value)['xpCost'], 6)
+        self.assertEqual(customTags.renderLvlUpButton(cp, 6)['xpCost'], 6)
         self.lvlup(cp)  # and the server agrees
         self.assertEqual(cp.value, 3)
 

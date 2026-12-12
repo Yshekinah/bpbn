@@ -310,7 +310,8 @@ class CreationPointsTest(GameTestCase):
         from domainmanager.templatetags.customTags import renderCharacterCreationButton
 
         def buttons(cp):
-            flags = renderCharacterCreationButton(cp.pk, None)
+            cp = CharacterProperty.objects.get(pk=cp.pk)  # fresh, with the current creation points
+            flags = renderCharacterCreationButton(cp, None)
             return flags['raiseButton'], flags['lowerButton']
 
         for stattype, lowest in ((STAT.physical, 1), (STAT.talents, 0), (STAT.disciplines, 0), (STAT.influences, 0)):

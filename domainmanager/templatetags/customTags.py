@@ -5,7 +5,7 @@ from django.template.base import Node
 from django.utils.safestring import mark_safe
 
 from domainmanager.logic import adminTools, characterTools
-from domainmanager.models import Character, CharacterProperty, Event, News, Person, PropertyType
+from domainmanager.models import Character, Event, News, Person
 
 register = template.Library()
 
@@ -47,24 +47,16 @@ def renderCharacterSelection(id):
 
 # Render the lvlUp button in charactersheet
 @register.inclusion_tag('customTags/renderLvlUpButton.html')
-def renderLvlUpButton(characterproperty_id, oldValue, propName=None):
-    characterProperty = CharacterProperty.objects.get(pk=characterproperty_id)
+def renderLvlUpButton(characterProperty, xpLeft):
+    xPCost = (characterProperty.value + 1) * characterProperty.property.type.xpmultiplier
 
-    characterXP = characterTools.getXPforCharacter(characterProperty.character)
-
-    newValue = int(oldValue) + 1
-    xPCost = newValue * characterProperty.property.type.xpmultiplier
-
-    if characterXP >= xPCost and characterProperty.value < characterProperty.character.age_category.lvluplimit:
+    if xpLeft >= xPCost and characterProperty.value < characterProperty.character.age_category.lvluplimit:
         return {'characterproperty': characterProperty, 'xpCost': xPCost}
-    else:
-        pass
 
 
 # Render the lvlUp Buttons while in character creation mode
 @register.inclusion_tag('customTags/renderCharacterCreationButton.html')
-def renderCharacterCreationButton(characterproperty_id, request):
-    characterProperty = CharacterProperty.objects.get(pk=characterproperty_id)
+def renderCharacterCreationButton(characterProperty, request):
     steps = characterTools.creationSteps(characterProperty, characterProperty.character.charactercreation)
     raiseButton, lowerButton = steps[1:] if steps else (False, False)
 
@@ -72,10 +64,11 @@ def renderCharacterCreationButton(characterproperty_id, request):
 
 
 # Render a section in the charactersheet: e.g. Skills, Physical or Disciplines
-@register.inclusion_tag('customTags/renderCharacterSheetSection.html')
-def renderCharacterSheetSection(sectionName, querySet, request, renderButton=True, showValue=True, maxValue=5, finished=True):
+# takes_context: the level-up buttons need the sheet's xpleft
+@register.inclusion_tag('customTags/renderCharacterSheetSection.html', takes_context=True)
+def renderCharacterSheetSection(context, sectionName, querySet, request, renderButton=True, showValue=True, maxValue=5, finished=True):
     return {'sectionName': sectionName, 'querySet': querySet, 'renderButton': renderButton, 'showValue': showValue, 'maxValue': maxValue,
-            'finished': finished, 'request': request}
+            'finished': finished, 'request': request, 'xpleft': context['xpleft']}
 
 
 # Render the overview sections for the advanced characterCreatiojn option
