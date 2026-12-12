@@ -116,12 +116,16 @@ views (404 otherwise), GM approvals limited to the GM's domain, POST + CSRF for 
 action (`postTo()` / `data-post` in `base.html`), validated hashes and answers, purchases decided
 only once, approval hashes from `secrets`, rich text shown only through the `sanitize` filter (nh3),
 no `{% autoescape off %}`, patched jQuery/Bootstrap/Underscore, no third-party script hosts.
+Downtime uploads accept only document/image types (no HTML/SVG). A domain's GM/substitute and the events
+and properties that XP history points to are `PROTECT`ed against deletion.
 
 **Rules for new code**
 - Views on a character: `@hasCharacter` or `checkOwnsCharacter()`; GM actions: `getObjectInGmDomain()`.
 - Anything that changes data: `@require_POST`; trigger it with `postTo(url)` or `<a ... data-post>`.
 - TinyMCE/HTML fields: render with `|sanitize`, never `|safe` or `autoescape off`. Values inside
   inline JavaScript: `|escapejs`.
+- New `FileField`s for player uploads: a `FileExtensionValidator` allow-list. Links that history or a whole
+  domain depends on: `on_delete=PROTECT`, not `CASCADE`.
 
 **Still open**
 - **Rotate the leaked secrets on the server:** the old `SECRET_KEY` and a PostgreSQL password
