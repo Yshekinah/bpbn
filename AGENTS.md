@@ -206,7 +206,7 @@ Track the refactoring here (check off as done).
 - [x] Fix IDOR/access-control issues
 - [x] Convert state-changing GETs to POST
 - [x] Sanitize rich text, remove `autoescape off`
-- [x] Update vendored frontend libraries with known CVEs (still unused: `jit-yc.js`)
+- [x] Update vendored frontend libraries with known CVEs; unused ones (`jit-yc.js`, `excanvas.js`, unused JIT CSS) deleted
 - [x] `players` view crashes for non-staff users (`User.objects.filter(domain=...)`: User has no domain)
 - [ ] Routes: `re_path()` → `path()` (fix the unanchored patterns, e.g. `characterbasket/...`)
 - [x] Genealogy from the database (`views.genealogyTree` via `json_script`); the 2016 snapshot, `genealogy2`/`genealogy_bak`,
