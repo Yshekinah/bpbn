@@ -60,6 +60,8 @@ domainmanager/             The application
   templatetags/customTags.py  Inclusion tags used by the templates
   templates/domainmanager/ Page templates, forms/ and customTags/ partials
   static/                  CSS, JS, fonts, images (vendored libraries)
+                           img/logos/: original clan/sect/rank/age logos, not used by any page; templates
+                           for the logos a GM uploads in the admin when setting up a new domain
   fixtures/dump.json       Made-up test data used by the tests and for seeding a database
   tests/                   Tests: pages, security, character creation, XP rules, views, admin, genealogy, regressions
   management/commands/importGenealogy.py  Import/delete of the genealogy from CSV

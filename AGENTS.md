@@ -56,6 +56,8 @@ domainmanager/                The only app
   templatetags/customTags.py  Inclusion tags (loaded as "customTags/<name>.html")
   templates/domainmanager/    Pages, forms/, customTags/
   static/                     CSS/JS/fonts/images (vendored libraries)
+                              static/img/logos/: unused by pages on purpose: original logos a GM uploads in the admin
+                              for a new domain (uploads are per domain, only Budapest has master data). Keep them
   fixtures/dump.json          2016 test data used by tests (adjusted to current models, placeholder users;
                               has no CharacterCreation rows, tests create them)
   tests/                      see *Tests* in the table above
