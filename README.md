@@ -60,8 +60,8 @@ domainmanager/             The application
   templatetags/customTags.py  Inclusion tags used by the templates
   templates/domainmanager/ Page templates, forms/ and customTags/ partials
   static/                  CSS, JS, fonts, images (vendored libraries)
-  fixtures/dump.json       Data dump used by the tests and for seeding a database
-  tests/                   Tests: pages, security, character creation, XP rules, admin, genealogy, regressions
+  fixtures/dump.json       Made-up test data used by the tests and for seeding a database
+  tests/                   Tests: pages, security, character creation, XP rules, views, admin, genealogy, regressions
   management/commands/importGenealogy.py  Import/delete of the genealogy from CSV
   upload/                  MEDIA_ROOT for user uploads
 compile.bat / dump.cmd     Windows helper scripts (migrate / dump fixtures)
@@ -78,6 +78,10 @@ venv\Scripts\activate          # Windows
 # 2. Install dependencies
 pip install -r requirements.txt
 
+# Switch on debug mode for local development; without it (or a secret key) manage.py refuses
+# to start, see "Configuration"
+$env:DJANGO_DEBUG = "1"        # PowerShell; bash: export DJANGO_DEBUG=1
+
 # 3. Create / update the database schema
 python manage.py migrate
 
@@ -87,8 +91,7 @@ python manage.py loaddata dump.json
 # 5. Create an admin account
 python manage.py createsuperuser
 
-# 6. Run the development server (DEBUG must be switched on locally, see "Configuration")
-$env:DJANGO_DEBUG = "1"        # PowerShell; bash: export DJANGO_DEBUG=1
+# 6. Run the development server
 python manage.py runserver
 ```
 
@@ -100,10 +103,11 @@ A user needs a **Person** record (created in the admin) linked to their Django u
 **Domain** before they can use the application. The GM views require the Django **staff** flag
 (`is_staff`) and show data for the domain of the logged-in user's Person.
 
-### ⚠️ Hard-coded paths
+### Paths
 
 The template `DIRS` in [bpbn/settings.py](bpbn/settings.py) are relative to `BASE_DIR`, so the app
-runs from any checkout. `compile.bat` and `dump.cmd` still contain hard-coded `D:\Stuff\...` paths.
+runs from any checkout. The helper scripts `compile.bat` and `dump.cmd` switch to their own folder
+and set `DJANGO_DEBUG=1`.
 
 ## Common tasks
 

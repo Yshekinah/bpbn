@@ -37,7 +37,7 @@ Work in small, reviewable steps. Each step should leave the app runnable and the
 | DB | SQLite `db.sqlite3`, ignored by git (older copies are still in git history) |
 | Frontend | Server-rendered Django templates, Bootstrap 3, jQuery 3.1, Parsley, JIT (genealogy tree) vendored in `domainmanager/static/`; TinyMCE 7 comes from django-tinymce |
 | Hosting | PythonAnywhere (`maunzinator.pythonanywhere.com`); still runs the old Django 1.10 code until it is redeployed (steps in `README.md`, *Upgrading the PythonAnywhere instance*) |
-| Tests | `tests/test_pages.py` (smoke test: main pages render), `test_security.py` (security regressions), `test_characterization.py` (character creation, XP, shopping, boons as they behave today), `test_xp_rules.py` (XP, level limits and purchases enforced on the server), `test_admin.py` (admin pages and their domain filter for a GM), `test_regressions.py` (bugs from the December 2026 audit). `python manage.py check` is clean |
+| Tests | `tests/test_pages.py` (smoke test: main pages render), `test_security.py` (security regressions), `test_characterization.py` (character creation, XP, shopping, boons as they behave today), `test_xp_rules.py` (XP, level limits and purchases enforced on the server), `test_admin.py` (admin pages and their domain filter for a GM), `test_regressions.py` (bugs from the December 2026 audit, routes), `test_views.py` (views no other file reaches), `test_models.py` (stored choice values), `test_genealogy.py`, `test_settings.py`. `python manage.py check` is clean |
 
 ## Repository layout
 
@@ -56,13 +56,13 @@ domainmanager/                The only app
   templatetags/customTags.py  Inclusion tags (loaded as "customTags/<name>.html")
   templates/domainmanager/    Pages, forms/, customTags/
   static/                     CSS/JS/fonts/images (vendored libraries)
-  fixtures/dump.json          2016 data dump used by tests (adjusted to current models, placeholder users;
+  fixtures/dump.json          2016 test data used by tests (adjusted to current models, placeholder users;
                               has no CharacterCreation rows, tests create them)
-  tests/                      test_models.py, test_pages.py
+  tests/                      see *Tests* in the table above
   management/commands/importGenealogy.py
   migrations/                 0001–0170, do not edit (see below)
   upload/                     MEDIA_ROOT; master-data logos are tracked, player uploads (action/, character/) are not
-compile.bat, dump.cmd         Windows helpers with hard-coded D:\ paths
+compile.bat, dump.cmd         Windows helpers (migrate / dump the fixture); they run from their own folder
 ```
 
 ## Domain concepts
@@ -103,8 +103,7 @@ To work with real data, copy a backup of the live database to `db.sqlite3` and r
 `*.sqlite3` files are ignored by git and must never be committed.
 
 **Gotcha:** inclusion tags load templates as `customTags/<name>.html`, which resolves only through
-the `BASE_DIR`-relative `TEMPLATES['DIRS']` in `bpbn/settings.py`. `compile.bat` and `dump.cmd` still
-contain hard-coded `D:\` paths.
+the `BASE_DIR`-relative `TEMPLATES['DIRS']` in `bpbn/settings.py`.
 
 **Migrations on a fresh database:** `0025_auto_20160525_2157` was changed (with approval) so that all
 migrations run on an empty SQLite database with current Django. Existing databases are unaffected.
@@ -139,8 +138,6 @@ and properties that XP history points to are `PROTECT`ed against deletion.
 - Git **history** still contains personal data: `db.sqlite3`, `backup.sqlite3`, `db - Kopie.sqlite3`,
   `export.sql`, `accounts.xlsx` and player uploads. Only a history rewrite (e.g. `git filter-repo` +
   force-push) removes them. Ask before doing this.
-- `fixtures/dump.json` is a dump of the 2016 database and may contain real player data (persons,
-  dates of birth); replace it with made-up data.
 - GM pages require `is_staff` + same domain, not `Domain.gm`/`substitute`: the live data has staff
   users who are neither. Decide whether staff = GM.
 - Player uploads (`upload/*/action/`, `upload/*/character/`) are public under `/upload/` to anyone
@@ -192,12 +189,13 @@ helpers and third-party packages.
 
 Track the refactoring here (check off as done).
 
-- [ ] Make template paths and helper scripts location-independent (templates done; scripts open)
+- [x] Make template paths and helper scripts location-independent
 - [x] Untrack `db.sqlite3`, `.pyc`, `.idea/`, uploads; extend `.gitignore`
 - [ ] Decide whether to rewrite git history to remove personal data (see *Security*)
 - [ ] Redeploy PythonAnywhere with Python 3.12+ (back up `db.sqlite3` and `upload/` first)
 - [x] Move secrets/DEBUG to environment variables (rotating the key on the server is still open)
-- [ ] Replace `fixtures/dump.json` with a small made-up fixture
+- [x] Check `fixtures/dump.json` for personal data (December 2026: none; users are placeholders without names,
+      e-mail or passwords, persons only have nicknames like `a_budapest` and 2016 dates, the rest is test text)
 - [x] Characterization tests for character creation, XP, boons, shopping (`tests/test_characterization.py`)
 - [ ] Decide on odd behaviour the characterization tests pin down: without advanced creation `finished`
       is never saved as True; a boon's master can resolve it before slave/GM accepted
