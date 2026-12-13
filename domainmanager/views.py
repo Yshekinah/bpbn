@@ -114,20 +114,15 @@ def charactersheet(request, character_id):
 
 
 @login_required()
+@require_POST
 def siresearch(request):
-    context = {}
+    searchparam = request.POST.get('search_text', '')
+    # The first 5 characters of the player's domain with the text in their first, last or nickname
+    characters = Character.objects.filter(
+        Q(firstname__contains=searchparam) | Q(lastname__contains=searchparam) | Q(nickname__contains=searchparam)).filter(
+        domain=adminTools.getDomainFromPerson(request.user.id))[:5]
 
-    if request.method == 'POST':
-
-        searchparam = request.POST['search_text']
-        # Search for characters with searchterm inside firstname, lastname or nickname
-        # who are from the players domain
-        # limit the results to 5
-        characters = Character.objects.filter(
-            Q(firstname__contains=searchparam) | Q(lastname__contains=searchparam) | Q(nickname__contains=searchparam)).filter(
-            domain=adminTools.getDomainFromPerson(request.user.id))[:5]
-
-        return render(request, 'domainmanager/customTags/sireResults.html', {'sires': characters})
+    return render(request, 'domainmanager/customTags/sireResults.html', {'sires': characters})
 
 
 # Create the character
