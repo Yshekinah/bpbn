@@ -260,7 +260,6 @@ def characterboon_create(request, character_id):
 @require_POST
 def characterboon_validation(request, boon_id, hash, answer):
     boon = get_object_or_404(Boon, pk=boon_id)
-    answer = int(answer)
 
     # The slave accepts or declines the boon, the master marks it as resolved.
     # The hash says which side answers; that side's character must belong to the user.
@@ -569,7 +568,6 @@ def adminbasket(request):
 @staff_member_required
 def adminshopping_validation(request, property_id, hash, answer):
     property = getObjectInGmDomain(request.user, CharacterShopping, property_id, 'character__domain')
-    answer = int(answer)
 
     if hash != property.hash_gm or answer not in (property.STATUS.accepted, property.STATUS.declined):
         raise Http404
@@ -600,7 +598,6 @@ def adminshopping_validation(request, property_id, hash, answer):
 @staff_member_required
 def adminboon_validation(request, boon_id, hash, answer):
     boon = getObjectInGmDomain(request.user, Boon, boon_id, 'slave__domain')
-    answer = int(answer)
 
     if hash != boon.hash_gm or answer not in (boon.STATUS.accepted, boon.STATUS.declined):
         raise Http404

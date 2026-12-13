@@ -32,7 +32,7 @@ Work in small, reviewable steps. Each step should leave the app runnable and the
 | Item | Value |
 |------|-------|
 | Python | 3.12+ (required by Django 6.1); originally 3.4 / 3.5 |
-| Django | 6.1 (upgraded from 1.10.3; routes still use `re_path()` regexes) |
+| Django | 6.1 (upgraded from 1.10.3) |
 | Other deps | django-model-utils 5 (`Choices`), django-tinymce 5 (bundled TinyMCE 7), django-lineage 0.2, Pillow, coverage (see `requirements.txt`) |
 | DB | SQLite `db.sqlite3`, ignored by git (older copies are still in git history) |
 | Frontend | Server-rendered Django templates, Bootstrap 3, jQuery 3.1, Parsley, JIT (genealogy tree) vendored in `domainmanager/static/`; TinyMCE 7 comes from django-tinymce |
@@ -48,7 +48,7 @@ domainmanager/                The only app
                               CharacterCreation, CharacterShopping, Boon, Xpearned/Xpspent, Action,
                               Downtime, Secret, Vision, SchreckNet, News, Genealogy, ...
   views.py         (~620 loc) Function-based views, player area + GM "ADMINAREA" section
-  urls.py                     re_path() regex routes (some unanchored), namespace "domainmanager", mounted at /domainmanager/
+  urls.py                     path() routes, namespace "domainmanager", mounted at /domainmanager/
   admin.py         (~630 loc) Django admin config (GMs maintain master data here); OwnDomainAdmin limits staff to their domain
   forms.py                    ModelForms
   logic/characterTools.py     Character creation, XP calculation, property helpers
@@ -208,7 +208,7 @@ Track the refactoring here (check off as done).
 - [x] Sanitize rich text, remove `autoescape off`
 - [x] Update vendored frontend libraries with known CVEs; unused ones (`jit-yc.js`, `excanvas.js`, unused JIT CSS) deleted
 - [x] `players` view crashes for non-staff users (`User.objects.filter(domain=...)`: User has no domain)
-- [ ] Routes: `re_path()` → `path()` (fix the unanchored patterns, e.g. `characterbasket/...`)
+- [x] Routes: `re_path()` → `path()` (the unanchored patterns, e.g. `characterbasket/...`, are fixed)
 - [x] Genealogy from the database (`views.genealogyTree` via `json_script`); the 2016 snapshot, `genealogy2`/`genealogy_bak`,
       GoJS, lodash/list-to-tree and the `cleanup` export are deleted
 - [ ] `Genealogy.domain` is unused now (the domain comes from the character); drop it with a migration?

@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from django.contrib.auth.models import Permission, User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import CommandError, call_command
+from django.urls import Resolver404, get_resolver, resolve, reverse
 
 from domainmanager.logic import adminTools
 from domainmanager.models import Action, Boon, BoonCategory, Character, Clan, Downtime, Genealogy, Xpearned
@@ -105,3 +106,52 @@ class CalendarColourTest(GameTestCase):
         colours = [customTags.renderCalenderClassByDomain(domain_id) for domain_id in range(1, 8)]
         self.assertEqual(colours[:4], ['event-success', 'event-info', 'event-important', 'event-special'])  # as before
         self.assertNotIn(None, colours)
+
+
+class RoutesTest(GameTestCase):
+    """Every route keeps its URL, and a URL with extra text before or after a route no longer matches it."""
+    ROUTES = [
+        ('index', {}, '/domainmanager/'),
+        ('characters', {}, '/domainmanager/characters'),
+        ('charactersheet', {'character_id': 1}, '/domainmanager/charactersheet/1'),
+        ('siresearch', {}, '/domainmanager/charactersheet/siresearch/'),
+        ('characterxps', {'character_id': 1}, '/domainmanager/characterxps/1'),
+        ('characterboons', {'character_id': 1}, '/domainmanager/characterboons/1'),
+        ('characterboon_create', {'character_id': 1}, '/domainmanager/characterboon_create/1/create'),
+        ('characterboon_validation', {'boon_id': 2, 'hash': 'abc', 'answer': 1}, '/domainmanager/characterboon_validation/2/abc/1'),
+        ('character_create', {}, '/domainmanager/character_create/'),
+        ('characterinformation_edit', {'character_id': 1}, '/domainmanager/characterinformation/1/edit/'),
+        ('charactershopping', {'character_id': 1}, '/domainmanager/charactershopping/1/buy'),
+        ('charactershopping_cancel', {'character_id': 1, 'item_id': 3}, '/domainmanager/charactershopping/1/3/cancel'),
+        ('characterbasket', {'character_id': 1}, '/domainmanager/characterbasket/1'),
+        ('characteractions', {'character_id': 1}, '/domainmanager/characteractions/1'),
+        ('characteraction_edit', {'action_id': 4}, '/domainmanager/characteraction_edit/4'),
+        ('charactersecrets', {'character_id': 1}, '/domainmanager/charactersecrets/1'),
+        ('charactervisions', {'character_id': 1}, '/domainmanager/charactervisions/1'),
+        ('characterschrecknet', {'character_id': 1}, '/domainmanager/characterschrecknet/1'),
+        ('players', {}, '/domainmanager/players'),
+        ('lvlup', {'characterproperty_id': 5}, '/domainmanager/lvlup/5'),
+        ('advancedlvlup', {'characterproperty_id': 5, 'action': 'raise'}, '/domainmanager/advancedlvlup/5/raise'),
+        ('setfinish', {'character_id': 1}, '/domainmanager/setfinish/1'),
+        ('setlevelup', {'character_id': 1, 'action': 'yes'}, '/domainmanager/setlevelup/1/yes'),
+        ('setquickedit', {'character_id': 1, 'action': 'yes'}, '/domainmanager/setquickedit/1/yes'),
+        ('genealogy', {}, '/domainmanager/genealogy'),
+        ('adminboons', {}, '/domainmanager/adminboons'),
+        ('adminbasket', {}, '/domainmanager/adminbasket'),
+        ('adminshopping_validation', {'property_id': 6, 'hash': 'abc', 'answer': 1}, '/domainmanager/adminshopping_validation/6/abc/1'),
+        ('adminboon_validation', {'boon_id': 2, 'hash': 'abc', 'answer': 1}, '/domainmanager/adminboon_validation/2/abc/1'),
+        ('logout', {}, '/domainmanager/logout'),
+    ]
+
+    def test_every_route_keeps_its_url(self):
+        for name, kwargs, url in self.ROUTES:
+            self.assertEqual(reverse('domainmanager:' + name, kwargs=kwargs), url)
+            self.assertEqual(resolve(url).url_name, name)
+        self.assertEqual(len(get_resolver('domainmanager.urls').url_patterns), len(self.ROUTES))
+
+    def test_extra_text_around_a_route_does_not_match(self):
+        for url in ('/domainmanager/xcharacterbasket/1', '/domainmanager/charactersecrets/1x',
+                    '/domainmanager/charactershopping/1/buyx', '/domainmanager/character_create/x',
+                    '/domainmanager/characterinformation/1/edit/x', '/domainmanager/logoutx'):
+            with self.assertRaises(Resolver404, msg=url):
+                resolve(url)

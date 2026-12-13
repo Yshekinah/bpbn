@@ -1,13 +1,13 @@
 from django.conf import settings
 from django.urls import include
-from django.urls import re_path
+from django.urls import path
 from django.conf.urls.static import static
 from django.contrib import admin
 
 urlpatterns = [
-    re_path(r'^domainmanager/', include('domainmanager.urls')),
-    re_path(r'^tinymce/', include('tinymce.urls')),
-    re_path(r'^admin/', admin.site.urls),
+    path('domainmanager/', include('domainmanager.urls')),
+    path('tinymce/', include('tinymce.urls')),
+    path('admin/', admin.site.urls),
 ]
 
 if settings.DEBUG:
