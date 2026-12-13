@@ -34,7 +34,7 @@
                     <a href="{% url 'domainmanager:adminshopping_validation' item.id item.hash_gm item.STATUS.accepted %}" data-post>{% renderButton 1 %}</a>
                     <a href="{% url 'domainmanager:adminshopping_validation' item.id item.hash_gm item.STATUS.declined %}" data-post>{% renderButton 2 %}</a>
                 {% else %}
-                    {{ item.STATUS|getValue:item.approvedbygm }}
+                    {{ item.get_approvedbygm_display }}
                 {% endif %}
             </td>
 

@@ -19,15 +19,15 @@
             <td>{{ currentBoon.slave.firstname }} {{ currentBoon.slave.lastname }}</td>
             <td>{{ currentBoon.category.name }}</td>
             <td><a href="#" onclick="javascript:displayNote('{{ currentBoon.note|escapejs }}')">{% renderButton 5 %}</a></td>
-            <td>{{ currentBoon.STATUS|getValue:currentBoon.approvedbyslave }}</td>
-            <td>{{ currentBoon.STATUS|getValue:currentBoon.approvedbymaster }}</td>
+            <td>{{ currentBoon.get_approvedbyslave_display }}</td>
+            <td>{{ currentBoon.get_approvedbymaster_display }}</td>
 
             <td>
                 {% if currentBoon.approvedbygm == currentBoon.STATUS.waiting and currentBoon.approvedbyslave != currentBoon.STATUS.declined %}
                     <a href="{% url 'domainmanager:adminboon_validation' currentBoon.id currentBoon.hash_gm currentBoon.STATUS.accepted %}" data-post>{% renderButton 1 %}</a>
                     <a href="{% url 'domainmanager:adminboon_validation' currentBoon.id currentBoon.hash_gm currentBoon.STATUS.declined %}" data-post>{% renderButton 2 %}</a>
                 {% else %}
-                    {{ currentBoon.STATUS|getValue:currentBoon.approvedbygm }}
+                    {{ currentBoon.get_approvedbygm_display }}
                 {% endif %}
             </td>
             <td>{{ currentBoon.timestamp }}</td>

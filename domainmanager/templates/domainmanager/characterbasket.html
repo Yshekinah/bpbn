@@ -73,7 +73,7 @@
                             {% else %}
                                 <span class="glyphicon glyphicon-remove"></span>
                             {% endif %}</td>
-                            <td>{{ row.STATUS|getValue:row.approvedbygm }}</td>
+                            <td>{{ row.get_approvedbygm_display }}</td>
                             <td>
                                 {% if row.approvedbygm == row.STATUS.waiting %}
                                     <a href="{% url 'domainmanager:charactershopping_cancel' character.pk row.pk %}" data-post>

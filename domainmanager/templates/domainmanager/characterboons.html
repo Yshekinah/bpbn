@@ -62,14 +62,14 @@
                             <td>{{ row.slave.firstname }} {{ row.slave.lastname }}</td>
                             <td>{{ row.category.name }}</td>
                             <td><a href="#" onclick="javascript:displayNote('{{ row.note|escapejs }}')">{% renderButton 5 %}</a></td>
-                            <td>{{ row.STATUS|getValue:row.approvedbygm }}</td>
-                            <td>{{ row.STATUS|getValue:row.approvedbyslave }}</td>
+                            <td>{{ row.get_approvedbygm_display }}</td>
+                            <td>{{ row.get_approvedbyslave_display }}</td>
                             {% if row.approvedbymaster == row.STATUS.waiting and row.approvedbyslave == row.STATUS.accepted and row.approvedbygm == row.STATUS.accepted %}
                                 <td><a href="{% url 'domainmanager:characterboon_validation' row.id row.hash_master row.STATUS.resolved %}" data-post>
                                     {% renderButton 3 %}
                                 </a></td>
                             {% else %}
-                                <td>{{ row.STATUS|getValue:row.approvedbymaster }}</td>
+                                <td>{{ row.get_approvedbymaster_display }}</td>
                             {% endif %}
                             <td>{{ row.timestamp }}</td>
                         </tr>
@@ -103,13 +103,13 @@
                             <td>{{ row.master.firstname }} {{ row.master.lastname }}</td>
                             <td>{{ row.category.name }}</td>
                             <td><a href="#" onclick="javascript:displayNote('{{ row.note|escapejs }}')">{% renderButton 5 %}</a></td>
-                            <td>{{ row.STATUS|getValue:row.approvedbygm }}</td>
+                            <td>{{ row.get_approvedbygm_display }}</td>
                             <td>
                                 {% if row.approvedbyslave == row.STATUS.waiting %}
                                     <a href="{% url 'domainmanager:characterboon_validation' row.id row.hash_slave row.STATUS.accepted %}" data-post>{% renderButton 1 %}</a>
                                     <a href="{% url 'domainmanager:characterboon_validation' row.id row.hash_slave row.STATUS.declined %}" data-post>{% renderButton 2 %}</a>
                                 {% else %}
-                                    {{ row.STATUS|getValue:row.approvedbyslave }}
+                                    {{ row.get_approvedbyslave_display }}
                                 {% endif %}
                             </td>
                             <td>{{ row.timestamp }}</td>

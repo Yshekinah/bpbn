@@ -8,7 +8,6 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
-from model_utils import Choices
 from tinymce.models import HTMLField
 
 
@@ -201,7 +200,10 @@ class Property(models.Model):
     class Meta:
         verbose_name_plural = 'Properties'
 
-    STATUS = Choices((1, 'yes', 'Yes'), (2, 'no', 'No'))
+    class STATUS(models.IntegerChoices):
+        yes = 1, 'Yes'
+        no = 2, 'No'
+
     name = models.CharField(max_length=100)
     type = models.ForeignKey('PropertyType', related_name='type', on_delete=models.CASCADE)
     description = models.TextField(default='please insert a useful manual text', blank=True, null=True)
@@ -216,7 +218,10 @@ class Property(models.Model):
 
 
 class Clan(models.Model):
-    STATUS = Choices((1, 'standard', 'Standard clan'), (2, 'restricted', 'Restricted clan'))
+    class STATUS(models.IntegerChoices):
+        standard = 1, 'Standard clan'
+        restricted = 2, 'Restricted clan'
+
     name = models.CharField(max_length=100)
     image = models.ImageField(upload_to=set_upload_directory_path, blank=True, null=True)
     parent = models.ForeignKey('Clan', related_name='parentclan', blank=True, null=True, on_delete=models.CASCADE)
@@ -253,8 +258,10 @@ class Character(models.Model):
     class Meta:
         verbose_name_plural = 'Characters'
 
-    STATUS_visions = Choices((1, 'yes', 'Yes'), (2, 'no', 'No'))
-    STATUS_active = Choices((1, 'active', 'Active'), (2, 'passive', 'Passive'))
+    class STATUS_active(models.IntegerChoices):
+        active = 1, 'Active'
+        passive = 2, 'Passive'
+
     player = models.ForeignKey('Person', on_delete=models.CASCADE, default=1)
     salutation = models.ForeignKey(Salutation, default=1, on_delete=models.CASCADE)
     nickname = models.CharField(max_length=200, blank=True)
@@ -324,21 +331,22 @@ class Character(models.Model):
 
 
 class PropertyType(models.Model):
-    STATUS = Choices((1, 'physical', 'Physical'),
-                     (2, 'social', 'Social'),
-                     (3, 'mental', 'Mental'),
-                     (4, 'talents', 'Talents'),
-                     (5, 'skills', 'Skills'),
-                     (6, 'knowledges', 'Knowledges'),
-                     (7, 'backgrounds', 'Backgrounds'),
-                     (8, 'disciplines', 'Disciplines'),
-                     (9, 'merits', 'Merits'),
-                     (10, 'flaws', 'Flaws'),
-                     (11, 'rituals', 'Rituals'),
-                     (12, 'thaumaturgicpaths', 'Thaumaturgic Paths'),
-                     (13, 'necromanticpaths', 'Necromantic Paths'),
-                     (14, 'influences', 'Influences'),
-                     (15, 'secrets', 'Secrets'))
+    class STATUS(models.IntegerChoices):
+        physical = 1, 'Physical'
+        social = 2, 'Social'
+        mental = 3, 'Mental'
+        talents = 4, 'Talents'
+        skills = 5, 'Skills'
+        knowledges = 6, 'Knowledges'
+        backgrounds = 7, 'Backgrounds'
+        disciplines = 8, 'Disciplines'
+        merits = 9, 'Merits'
+        flaws = 10, 'Flaws'
+        rituals = 11, 'Rituals'
+        thaumaturgicpaths = 12, 'Thaumaturgic Paths'
+        necromanticpaths = 13, 'Necromantic Paths'
+        influences = 14, 'Influences'
+        secrets = 15, 'Secrets'
 
     name = models.CharField(max_length=100)
     domain = models.ForeignKey('Domain', related_name='propertytype_domain', default=1, on_delete=models.CASCADE)
@@ -387,8 +395,13 @@ class CharacterProperty(models.Model):
 
 
 class CharacterShopping(models.Model):
-    STATUS = Choices((1, 'waiting', 'Waiting'), (2, 'accepted', 'Accepted'), (3, 'declined', 'Declined'), (4, 'resolved', 'Resolved'),
-                     (5, 'canceled', 'Canceled'))
+    class STATUS(models.IntegerChoices):
+        waiting = 1, 'Waiting'
+        accepted = 2, 'Accepted'
+        declined = 3, 'Declined'
+        resolved = 4, 'Resolved'
+        canceled = 5, 'Canceled'
+
     character = models.ForeignKey(Character, on_delete=models.CASCADE)
     property = models.ForeignKey(Property, on_delete=models.CASCADE, blank=True, null=True)
     mentor = models.BooleanField(default=False, help_text='Do you have access to a mentor?')
@@ -504,10 +517,12 @@ class BoonCategory(models.Model):
 
 
 class Boon(models.Model):
-    # _ see: http://stackoverflow.com/questions/5893163/what-is-the-purpose-of-the-single-underscore-variable-in-python
-    # could use it in future versions for a translations
-    # STATUS = Choices(('draft', _('draft')), ('published', _('published')))
-    STATUS = Choices((1, 'waiting', 'Waiting for approval'), (2, 'accepted', 'Accepted'), (3, 'declined', 'Declined'), (4, 'resolved', 'Resolved'))
+    class STATUS(models.IntegerChoices):
+        waiting = 1, 'Waiting for approval'
+        accepted = 2, 'Accepted'
+        declined = 3, 'Declined'
+        resolved = 4, 'Resolved'
+
     master = models.ForeignKey(Character, related_name='master', blank=True, null=True, on_delete=models.CASCADE)
     slave = models.ForeignKey(Character, related_name='slave', on_delete=models.CASCADE)
     category = models.ForeignKey(BoonCategory, related_name='category', on_delete=models.CASCADE)

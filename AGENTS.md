@@ -33,7 +33,7 @@ Work in small, reviewable steps. Each step should leave the app runnable and the
 |------|-------|
 | Python | 3.12+ (required by Django 6.1); originally 3.4 / 3.5 |
 | Django | 6.1 (upgraded from 1.10.3) |
-| Other deps | django-model-utils 5 (`Choices`), django-tinymce 5 (bundled TinyMCE 7), django-lineage 0.2, Pillow, coverage (see `requirements.txt`) |
+| Other deps | django-model-utils 5 (only imported by old migrations), django-tinymce 5 (bundled TinyMCE 7), django-lineage 0.2, Pillow, coverage (see `requirements.txt`) |
 | DB | SQLite `db.sqlite3`, ignored by git (older copies are still in git history) |
 | Frontend | Server-rendered Django templates, Bootstrap 3, jQuery 3.1, Parsley, JIT (genealogy tree) vendored in `domainmanager/static/`; TinyMCE 7 comes from django-tinymce |
 | Hosting | PythonAnywhere (`maunzinator.pythonanywhere.com`); still runs the old Django 1.10 code until it is redeployed (steps in `README.md`, *Upgrading the PythonAnywhere instance*) |
@@ -81,8 +81,9 @@ compile.bat, dump.cmd         Windows helpers with hard-coded D:\ paths
   to a player character (added by a GM in the admin) shows only in that character's domain. `Genealogy.domain` is ignored.
 - **Boon**: favour owed between a *master* and a *slave* character; approved by both sides via
   hashed links, then by the GM.
-- Status fields use `model_utils.Choices` with integer values (e.g. `STATUS.waiting`). Keep the
-  stored integers stable when replacing this.
+- Status fields use nested `models.IntegerChoices` classes named `STATUS` (e.g. `Boon.STATUS.waiting`);
+  templates show the text with `get_<field>_display`. Keep the stored integers stable (`ChoicesTest` pins them).
+  `django-model-utils` stays installed because migrations 0063–0092 import `model_utils.fields.StatusField`.
 
 ## Running locally
 
@@ -185,8 +186,7 @@ what it is, where it lives, and how it is used here.
 **How ponytail fits the refactoring rules above:** security fixes and tests from this file always
 take precedence over "less code". Prefer Django features (`path()`, `LoginRequiredMixin`/decorators,
 `get_object_or_404`, model `choices`/`TextChoices`/`IntegerChoices`, forms validation) over custom
-helpers and third-party packages. For example, `model_utils.Choices` can likely be replaced by
-Django's `IntegerChoices` with the same stored integers.
+helpers and third-party packages.
 
 ## Roadmap / progress
 

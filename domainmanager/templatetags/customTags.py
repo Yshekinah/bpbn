@@ -20,13 +20,6 @@ BUTTON_NOTE = 5
 CALENDAR_CLASSES = ('event-success', 'event-info', 'event-important', 'event-special', 'event-warning', 'event-inverse')
 
 
-# user in characterboons.html to get the
-# triplets in STATUS array for the approvals
-@register.filter
-def getValue(array, key):
-    return array[int(key)]
-
-
 # Rich text (TinyMCE fields) may only be shown through this filter: it keeps formatting but removes
 # scripts, event handlers and javascript: links. Sanitizing on output also covers old entries.
 @register.filter
