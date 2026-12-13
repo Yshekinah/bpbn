@@ -1,7 +1,9 @@
+import io
 import tempfile
 from datetime import date, timedelta
 from unittest import mock
 
+import PIL.Image
 from django.contrib.auth.models import User
 from django.contrib.staticfiles import finders
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -314,6 +316,19 @@ class ActionUploadTest(FixtureTestCase):
         self.assertEqual(self.upload('plan.pdf').status_code, 302)
         self.action.refresh_from_db()
         self.assertTrue(self.action.action.name.endswith('.pdf'))
+
+    def test_too_large_file_is_rejected(self):
+        with mock.patch('domainmanager.models.MAX_UPLOAD_MB', 0):  # any file is now too large
+            self.assertIn('action', self.upload('plan.pdf').context['form'].errors)
+
+    def test_too_large_character_image_is_rejected(self):
+        png = io.BytesIO()
+        PIL.Image.new('RGB', (1, 1)).save(png, 'PNG')
+        image = SimpleUploadedFile('me.png', png.getvalue(), content_type='image/png')
+        with mock.patch('domainmanager.models.MAX_UPLOAD_MB', 0):
+            response = self.client.post('/domainmanager/characterinformation/1/edit/', {
+                'firstname': 'a', 'lastname': 'b', 'image': image})
+        self.assertIn('image', response.context['form'].errors)
 
 
 class ProtectedDeleteTest(FixtureTestCase):

@@ -5,10 +5,20 @@ from time import strftime
 
 from django.contrib.auth.models import User
 from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 from django.db import models
 from model_utils import Choices
 from tinymce.models import HTMLField
+
+
+MAX_UPLOAD_MB = 10
+
+
+# Player uploads: without a limit one file can fill the disk.
+def validate_upload_size(file):
+    if file.size > MAX_UPLOAD_MB * 1024 * 1024:
+        raise ValidationError(f'The file is larger than {MAX_UPLOAD_MB} MB.')
 
 
 def set_upload_directory_path(instance, filename):
@@ -296,7 +306,7 @@ class Character(models.Model):
     )
     properties = models.ManyToManyField(Property, through='CharacterProperty')
     secretclan = models.ForeignKey(Clan, related_name='secretclan', blank=True, null=True, on_delete=models.CASCADE)
-    image = models.ImageField(upload_to=set_upload_directory_path, blank=True, null=True)
+    image = models.ImageField(upload_to=set_upload_directory_path, blank=True, null=True, validators=[validate_upload_size])
 
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
@@ -430,7 +440,7 @@ class Action(models.Model):
     downtime = models.ForeignKey('Downtime', on_delete=models.CASCADE)
     # Uploads are served from the app's own origin: no HTML/SVG, which could run scripts as the GM.
     action = models.FileField(upload_to=set_upload_directory_path, blank=True, null=True, validators=[
-        FileExtensionValidator(['pdf', 'doc', 'docx', 'odt', 'txt', 'jpg', 'jpeg', 'png'])])
+        FileExtensionValidator(['pdf', 'doc', 'docx', 'odt', 'txt', 'jpg', 'jpeg', 'png']), validate_upload_size])
     result = models.FileField(upload_to=set_upload_directory_path, blank=True, null=True)
     created = models.DateTimeField(auto_now_add=True)
     timestamp = models.DateTimeField(auto_now=True)
