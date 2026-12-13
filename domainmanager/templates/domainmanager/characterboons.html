@@ -61,7 +61,7 @@
                         <tr>
                             <td>{{ row.slave.firstname }} {{ row.slave.lastname }}</td>
                             <td>{{ row.category.name }}</td>
-                            <td><a href="#" onclick="javascript:displayNote('{{ row.note }}')">{% renderButton 5 %}</a></td>
+                            <td><a href="#" onclick="javascript:displayNote('{{ row.note|escapejs }}')">{% renderButton 5 %}</a></td>
                             <td>{{ row.STATUS|getValue:row.approvedbygm }}</td>
                             <td>{{ row.STATUS|getValue:row.approvedbyslave }}</td>
                             {% if row.approvedbymaster == row.STATUS.waiting and row.approvedbyslave == row.STATUS.accepted and row.approvedbygm == row.STATUS.accepted %}
@@ -102,7 +102,7 @@
                         <tr>
                             <td>{{ row.master.firstname }} {{ row.master.lastname }}</td>
                             <td>{{ row.category.name }}</td>
-                            <td><a href="#" onclick="javascript:displayNote('{{ row.note }}')">{% renderButton 5 %}</a></td>
+                            <td><a href="#" onclick="javascript:displayNote('{{ row.note|escapejs }}')">{% renderButton 5 %}</a></td>
                             <td>{{ row.STATUS|getValue:row.approvedbygm }}</td>
                             <td>
                                 {% if row.approvedbyslave == row.STATUS.waiting %}

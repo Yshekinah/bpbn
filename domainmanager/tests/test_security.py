@@ -225,6 +225,46 @@ class RichTextXssTest(FixtureTestCase):
         self.assertNotIn('onerror', html)
 
 
+class ScriptValueTest(FixtureTestCase):
+    """Text from players or GMs inside inline JavaScript cannot end its string. In an onclick attribute the
+    browser turns &#x27; back into ' before the script runs, so HTML escaping alone is not enough."""
+    BREAKOUT = "');alert(1);('"
+
+    def setUp(self):
+        self.login(1, staff=True)  # owns character 1 in domain 1
+
+    def assertNoBreakout(self, url):
+        html = self.client.get(url).content.decode()
+        self.assertIn('\\u0027)\\u003Balert(1)', html)  # the escapejs form is there ...
+        self.assertNotIn("'&#x27;);alert(1)", html)  # ... the HTML-escaped one in a JS string, which breaks out, is not
+
+    def test_boon_note(self):
+        Boon.objects.create(master_id=1, slave_id=2, category_id=1, note=self.BREAKOUT, hash_gm='g' * 20)
+        self.assertNoBreakout('/domainmanager/characterboons/1')
+        self.assertNoBreakout('/domainmanager/adminboons')
+
+    def test_xp_note(self):
+        Xpearned.objects.create(value=1, note=self.BREAKOUT).characters.add(1)
+        self.assertNoBreakout('/domainmanager/characterxps/1')
+
+    def test_property_name_on_level_up_button(self):
+        CharacterCreation.objects.create(character_id=1)
+        prop = CharacterProperty.objects.get(character_id=1, property__name='Resources').property
+        prop.name = self.BREAKOUT
+        prop.save()
+        Xpearned.objects.create(value=500).characters.add(1)
+        self.assertNoBreakout('/domainmanager/charactersheet/1')
+
+    def test_event_name_in_calendar(self):
+        Event.objects.create(name='"</script><b>x', description='d', domain_id=1, start_date=date.today(),
+                             end_date=date.today())
+        html = self.client.get('/domainmanager/').content.decode()
+        self.assertNotIn('</script><b>x', html)
+        # HTML-escaped first (the calendar inserts the title as HTML), then escaped for the JS string
+        self.assertIn('\\u0026quot\\u003B\\u0026lt\\u003B/script', html)
+        self.assertNotIn('orf.at', html)
+
+
 class FrontendLibrariesTest(FixtureTestCase):
 
     def test_pages_load_only_local_patched_libraries(self):

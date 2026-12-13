@@ -1,6 +1,6 @@
 function displayNote(text) {
     BootstrapDialog.show({
-        message: text,
+        message: $('<div style="white-space: pre-wrap">').text(text),
         buttons: [{
             label: 'Ok',
             cssClass: 'btn-primary',

@@ -40,8 +40,8 @@
                     return [{% for event in events %}
                         {
                             "id": {{ event.pk }},
-                            "title": "{{ event.name }}",
-                            "url": "http://www.orf.at",
+                            {# the calendar templates insert the title as HTML #}
+                            "title": "{{ event.name|force_escape|escapejs }}",
                             "class": "{{ event.domain.pk|renderCalenderClassByDomain }}",
                             "start": {{ event.start_date|date:"U" }}000, // Milliseconds
                             "end": {{ event.end_date|date:"U" }}000 // Milliseconds

@@ -18,7 +18,7 @@
             <td>{{ currentBoon.master.firstname }} {{ currentBoon.master.lastname }}</td>
             <td>{{ currentBoon.slave.firstname }} {{ currentBoon.slave.lastname }}</td>
             <td>{{ currentBoon.category.name }}</td>
-            <td><a href="#" onclick="javascript:displayNote('{{ currentBoon.note }}')">{% renderButton 5 %}</a></td>
+            <td><a href="#" onclick="javascript:displayNote('{{ currentBoon.note|escapejs }}')">{% renderButton 5 %}</a></td>
             <td>{{ currentBoon.STATUS|getValue:currentBoon.approvedbyslave }}</td>
             <td>{{ currentBoon.STATUS|getValue:currentBoon.approvedbymaster }}</td>
 

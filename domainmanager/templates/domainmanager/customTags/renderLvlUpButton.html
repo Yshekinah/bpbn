@@ -1,6 +1,6 @@
 {% if xpCost %}
     <button type="button" class="btn btn-sm btn-level-up" style="margin-bottom: 5px"
-            onclick="javascript:showLvlDialog({{ characterproperty.pk }} , {{ characterproperty.value }} , '{{ characterproperty.property.name }}', {{ xpCost }})">
+            onclick="javascript:showLvlDialog({{ characterproperty.pk }} , {{ characterproperty.value }} , '{{ characterproperty.property.name|escapejs }}', {{ xpCost }})">
         <span class="glyphicon glyphicon-plus"></span>
     </button>
 {% endif %}

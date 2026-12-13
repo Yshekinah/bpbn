@@ -80,7 +80,7 @@
                             <tr>
                                 <td>{{ row.event.caption }}</td>
                                 <td>{{ row.value }}</td>
-                                <td><a href="#" onclick="javascript:displayNote('{{ row.note }}')">{% renderButton 5 %}</a></td>
+                                <td><a href="#" onclick="javascript:displayNote('{{ row.note|escapejs }}')">{% renderButton 5 %}</a></td>
                                 <td>{{ row.timestamp }}</td>
                             </tr>
                         {% endfor %}
