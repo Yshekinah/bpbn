@@ -84,7 +84,7 @@
     <script>
 
         function displayEditAction(action_id) {
-            $('#myModal').modal('show').find('.modal-body').load('http://{{ request.get_host }}/domainmanager/characteraction_edit/' + action_id);
+            $('#myModal').modal('show').find('.modal-body').load("{% url 'domainmanager:characteraction_edit' action_id='12345' %}".replace('12345', action_id));
         }
 
     </script>
